@@ -1,7 +1,10 @@
 <?php
 
+use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\PasswordChangeController;
 use App\Http\Middleware\EnsureTwoFactorConfirmed;
+use App\Models\Employee;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/health', function () {
@@ -29,6 +32,34 @@ Route::middleware('auth')->group(function () {
 
 Route::view('/', 'landing')->name('landing');
 
-Route::middleware(['auth', EnsureTwoFactorConfirmed::class])->get('/dashboard', function () {
-    return view('dashboard');
+Route::middleware(['auth', EnsureTwoFactorConfirmed::class])->get('/dashboard', function (Request $request) {
+    $user = $request->user();
+    $canViewEmployees = $user->can('viewAll', Employee::class);
+    $canReviewActivations = $user->can('viewAny', Employee::class);
+
+    $activeEmployeesCount = $canViewEmployees
+        ? Employee::query()
+            ->where('company_id', $user->company_id)
+            ->where('status', 'active')
+            ->count()
+        : null;
+
+    $pendingEmployeeActivationsCount = $canReviewActivations
+        ? Employee::query()
+            ->where('company_id', $user->company_id)
+            ->where('status', 'pending')
+            ->when(! $canViewEmployees, fn ($query) => $query->where('created_by', '!=', $user->getKey()))
+            ->count()
+        : null;
+
+    return view('dashboard', compact('activeEmployeesCount', 'pendingEmployeeActivationsCount'));
 })->name('dashboard');
+
+Route::middleware(['auth', EnsureTwoFactorConfirmed::class])->group(function (): void {
+    Route::get('/employees', [EmployeeController::class, 'index'])->name('employees.index');
+    Route::get('/employees/create', [EmployeeController::class, 'create'])->name('employees.create');
+    Route::post('/employees', [EmployeeController::class, 'store'])->name('employees.store');
+    Route::get('/employees/{employee}/edit', [EmployeeController::class, 'edit'])->name('employees.edit');
+    Route::put('/employees/{employee}', [EmployeeController::class, 'update'])->name('employees.update');
+    Route::post('/employees/{employee}/activate', [EmployeeController::class, 'activate'])->name('employees.activate');
+});
