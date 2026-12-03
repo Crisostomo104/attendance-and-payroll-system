@@ -241,6 +241,31 @@ class EmployeeManagementTest extends TestCase
         ]);
     }
 
+    public function test_government_identifiers_are_encrypted_at_rest_and_hidden_from_serialization(): void
+    {
+        $this->seed(RolePermissionSeeder::class);
+        $hr = $this->userWithRole('hr_officer');
+        $this->actingAs($hr)
+            ->post(route('employees.store'), $this->employeeInput())
+            ->assertRedirect();
+
+        $employee = Employee::query()->firstOrFail();
+        $employee->forceFill([
+            'tin' => '123-456-789',
+            'sss' => '12-3456789-0',
+            'philhealth' => '12-345678901-2',
+            'pagibig' => '1234-5678-9012',
+        ])->save();
+
+        $employee = $employee->fresh();
+        $this->assertSame('123-456-789', $employee->tin);
+        $this->assertNotSame('123-456-789', DB::table('employees')->where('id', $employee->getKey())->value('tin'));
+        $this->assertArrayNotHasKey('tin', $employee->toArray());
+        $this->assertArrayNotHasKey('sss', $employee->toArray());
+        $this->assertArrayNotHasKey('philhealth', $employee->toArray());
+        $this->assertArrayNotHasKey('pagibig', $employee->toArray());
+    }
+
     private function userWithRole(string $role, ?string $companyId = null): User
     {
         $user = User::factory()->create([

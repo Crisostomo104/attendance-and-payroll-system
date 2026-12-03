@@ -9,6 +9,13 @@ use Illuminate\Support\Str;
 
 class Employee extends Model
 {
+    protected $hidden = [
+        'tin',
+        'sss',
+        'philhealth',
+        'pagibig',
+    ];
+
     protected $fillable = [
         'company_id',
         'employee_no',
@@ -34,6 +41,10 @@ class Employee extends Model
             'hire_date' => 'date',
             'termination_date' => 'date',
             'status' => EmployeeStatus::class,
+            'tin' => 'encrypted',
+            'sss' => 'encrypted',
+            'philhealth' => 'encrypted',
+            'pagibig' => 'encrypted',
         ];
     }
 

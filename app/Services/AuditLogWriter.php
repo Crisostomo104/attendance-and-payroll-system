@@ -34,7 +34,9 @@ class AuditLogWriter
 
             $occurredAt = now('UTC')->format('Y-m-d H:i:s');
             $ipAddress = request()->ip();
+            $companyId = $subject->getAttribute('company_id') ?: $actor->company_id;
             $entry = new AuditLog([
+                'company_id' => $companyId,
                 'occurred_at' => $occurredAt,
                 'actor_id' => $actor->getKey(),
                 'actor_role' => $actor->getRoleNames()->sort()->implode(','),

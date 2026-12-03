@@ -11,6 +11,7 @@ class AuditLog extends Model
     public $timestamps = false;
 
     protected $fillable = [
+        'company_id',
         'occurred_at',
         'actor_id',
         'actor_role',
@@ -64,6 +65,10 @@ class AuditLog extends Model
             'ip_hash' => $this->ip_hash,
             'previous_hash' => $this->previous_hash,
         ];
+
+        if ($this->company_id !== null) {
+            $payload['company_id'] = $this->company_id;
+        }
 
         return hash('sha256', $this->previous_hash.self::canonicalJson($payload));
     }
