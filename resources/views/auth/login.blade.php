@@ -13,6 +13,10 @@
     @endif
 </head>
 <body class="auth-page">
+    @php
+        $turnstileRequired = config('turnstile.enabled');
+        $turnstileConfigured = filled(config('turnstile.site_key')) && filled(config('turnstile.secret_key'));
+    @endphp
     <main class="auth-shell">
         <section class="auth-panel" aria-labelledby="login-title">
             <a class="auth-brand" href="/" aria-label="PayTrust">
@@ -26,7 +30,12 @@
                 <div class="auth-alert" role="alert">{{ $errors->first() }}</div>
             @endif
 
-            <form method="POST" action="{{ route('login') }}" class="auth-form">
+            <form method="POST"
+                  action="{{ route('login') }}"
+                  class="auth-form"
+                  data-auth-login-form
+                  data-turnstile-required="{{ $turnstileRequired ? 'true' : 'false' }}"
+                  data-turnstile-configured="{{ $turnstileConfigured ? 'true' : 'false' }}">
                 @csrf
                 <label for="email">Work email</label>
                 <input class="auth-input" id="email" name="email" type="email" value="{{ old('email') }}" autocomplete="username" required autofocus>
@@ -39,18 +48,28 @@
                     <span>Keep me signed in on this device</span>
                 </label>
 
-                @if (config('turnstile.enabled') && filled(config('turnstile.site_key')) && filled(config('turnstile.secret_key')))
+                @if ($turnstileRequired && $turnstileConfigured)
                     <div class="turnstile-widget" aria-label="Cloudflare verification">
                         <div class="cf-turnstile"
                              data-sitekey="{{ config('turnstile.site_key') }}"
                              data-action="{{ config('turnstile.action') }}"
+                             data-callback="payTrustTurnstileVerified"
+                             data-expired-callback="payTrustTurnstileExpired"
+                             data-error-callback="payTrustTurnstileError"
                              data-theme="light"></div>
                     </div>
-                @elseif (config('turnstile.enabled'))
+                    <p class="turnstile-status" id="turnstile-status" data-turnstile-status role="status" aria-live="polite">
+                        Complete Cloudflare verification to enable sign in.
+                    </p>
+                @elseif ($turnstileRequired)
                     <div class="auth-alert" role="alert">Sign-in verification is not configured. Contact your administrator.</div>
                 @endif
 
-                <button class="auth-submit" type="submit" @disabled(config('turnstile.enabled') && (! filled(config('turnstile.site_key')) || ! filled(config('turnstile.secret_key'))))>Sign in</button>
+                <button class="auth-submit"
+                        type="submit"
+                        data-auth-login-submit
+                        @if ($turnstileRequired && $turnstileConfigured) aria-describedby="turnstile-status" @endif
+                        @disabled($turnstileRequired)>Sign in</button>
             </form>
             <p class="auth-footnote">
                 Account access is managed by your PayTrust administrator.

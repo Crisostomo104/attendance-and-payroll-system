@@ -8,7 +8,7 @@
     <title>PayTrust · People operations, made clearer</title>
     <link rel="icon" type="image/svg+xml" href="{{ asset('images/paytrust-app-icon.svg') }}">
     <link rel="apple-touch-icon" href="{{ asset('images/paytrust-app-icon-192.png') }}">
-    @vite(['resources/css/app.css', 'resources/js/cookie-notice.js'])
+    @vite(['resources/css/app.css', 'resources/js/navigation.js', 'resources/js/cookie-notice.js'])
 </head>
 <body class="landing-page">
     <a class="landing-skip-link" href="#main-content">Skip to content</a>
@@ -25,11 +25,22 @@
                 <a href="#about">About</a>
             </nav>
 
-            @auth
-                <a class="landing-signin" href="{{ route('dashboard') }}">Go to workspace <span aria-hidden="true">↗</span></a>
-            @else
-                <a class="landing-signin" href="{{ route('login') }}">Sign in <span aria-hidden="true">↗</span></a>
-            @endauth
+            <div class="landing-header-actions">
+                @auth
+                    <a class="landing-signin" href="{{ route('dashboard') }}">Go to workspace <span aria-hidden="true">↗</span></a>
+                @else
+                    <a class="landing-signin" href="{{ route('login') }}">Sign in <span aria-hidden="true">↗</span></a>
+                @endauth
+
+                <details class="mobile-nav landing-mobile-nav">
+                    @include('partials.nav-menu-toggle', ['menuId' => 'landing-mobile-navigation'])
+                    <nav id="landing-mobile-navigation" aria-label="Mobile main navigation">
+                        <a href="#platform">Platform</a>
+                        <a href="#principles">Our approach</a>
+                        <a href="#about">About</a>
+                    </nav>
+                </details>
+            </div>
         </div>
     </header>
 
@@ -108,19 +119,16 @@
                         <span class="landing-feature-index">01 <span>/ PEOPLE</span></span>
                         <h3>Employee records</h3>
                         <p>A structured place for team details, roles, and the information organizations rely on.</p>
-                        <span class="landing-feature-status">PLANNED MODULE</span>
                     </article>
                     <article class="landing-feature-card">
                         <span class="landing-feature-index">02 <span>/ WORKFLOWS</span></span>
                         <h3>Time and requests</h3>
                         <p>Attendance records and employee requests designed for clear review and follow-through.</p>
-                        <span class="landing-feature-status">PLANNED MODULE</span>
                     </article>
                     <article class="landing-feature-card">
                         <span class="landing-feature-index">03 <span>/ FINANCE</span></span>
                         <h3>Payroll readiness</h3>
                         <p>Preparation that depends on verified statutory inputs, review steps, and approval controls.</p>
-                        <span class="landing-feature-status">PLANNED MODULE</span>
                     </article>
                 </div>
             </div>

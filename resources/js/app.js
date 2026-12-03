@@ -67,3 +67,77 @@ document.querySelectorAll('[data-load-secret]').forEach((button) => {
 document.querySelectorAll('[data-load-recovery-codes]').forEach((button) => {
     button.addEventListener('click', () => loadSensitiveData(button, 'recoveryCodes'));
 });
+
+const loginForm = document.querySelector('[data-auth-login-form]');
+
+if (loginForm instanceof HTMLFormElement) {
+    const submitButton = loginForm.querySelector('[data-auth-login-submit]');
+    const captchaStatus = loginForm.querySelector('[data-turnstile-status]');
+    const turnstileRequired = loginForm.dataset.turnstileRequired === 'true';
+    const turnstileConfigured = loginForm.dataset.turnstileConfigured === 'true';
+    let isSubmitting = false;
+
+    const setCaptchaState = (verified, message) => {
+        loginForm.dataset.turnstileVerified = verified ? 'true' : 'false';
+
+        if (submitButton instanceof HTMLButtonElement && turnstileRequired) {
+            submitButton.disabled = !verified;
+        }
+
+        if (captchaStatus instanceof HTMLElement && message) {
+            captchaStatus.textContent = message;
+        }
+    };
+
+    if (turnstileRequired) {
+        setCaptchaState(
+            false,
+            turnstileConfigured
+                ? 'Complete Cloudflare verification to enable sign in.'
+                : 'Sign-in verification is unavailable. Contact your administrator.',
+        );
+
+        window.payTrustTurnstileVerified = (token) => {
+            setCaptchaState(
+                typeof token === 'string' && token.length > 0,
+                'Verification complete. Sign in is ready.',
+            );
+        };
+        window.payTrustTurnstileExpired = () => {
+            setCaptchaState(false, 'Verification expired. Complete it again to sign in.');
+        };
+        window.payTrustTurnstileError = () => {
+            setCaptchaState(false, 'Verification could not be completed. Try again.');
+        };
+    }
+
+    loginForm.addEventListener('submit', (event) => {
+        if (turnstileRequired) {
+            const tokenInput = loginForm.querySelector('input[name="cf-turnstile-response"]');
+            const tokenReady = tokenInput instanceof HTMLInputElement && tokenInput.value.trim() !== '';
+
+            if (!turnstileConfigured || !tokenReady || loginForm.dataset.turnstileVerified !== 'true') {
+                event.preventDefault();
+                setCaptchaState(false, 'Complete Cloudflare verification to enable sign in.');
+                return;
+            }
+        }
+
+        if (isSubmitting) {
+            event.preventDefault();
+            return;
+        }
+
+        isSubmitting = true;
+
+        if (submitButton instanceof HTMLButtonElement) {
+            submitButton.disabled = true;
+            submitButton.setAttribute('aria-busy', 'true');
+
+            const spinner = document.createElement('span');
+            spinner.className = 'auth-spinner';
+            spinner.setAttribute('aria-hidden', 'true');
+            submitButton.replaceChildren(spinner, document.createTextNode('Signing in…'));
+        }
+    });
+}

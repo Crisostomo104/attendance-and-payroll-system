@@ -188,7 +188,13 @@ class TurnstileVerificationTest extends TestCase
             ->assertOk()
             ->assertSee('https://challenges.cloudflare.com/turnstile/v0/api.js')
             ->assertSee('class="cf-turnstile"', false)
-            ->assertSee('data-sitekey="local-test-site-key"', false);
+            ->assertSee('data-sitekey="local-test-site-key"', false)
+            ->assertSee('data-turnstile-required="true"', false)
+            ->assertSee('data-callback="payTrustTurnstileVerified"', false)
+            ->assertSee('data-expired-callback="payTrustTurnstileExpired"', false)
+            ->assertSee('data-error-callback="payTrustTurnstileError"', false)
+            ->assertSee('data-auth-login-submit', false)
+            ->assertSee('disabled', false);
 
         config([
             'turnstile.site_key' => null,

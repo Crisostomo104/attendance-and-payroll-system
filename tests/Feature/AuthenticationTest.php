@@ -67,6 +67,26 @@ class AuthenticationTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_failed_sign_in_keeps_the_email_but_never_flashes_the_password(): void
+    {
+        config(['turnstile.enabled' => false]);
+
+        $email = 'person@example.test';
+        $password = 'Incorrect-Password-123';
+
+        $this->post(route('login'), [
+            'email' => $email,
+            'password' => $password,
+        ])
+            ->assertSessionHasErrors('email')
+            ->assertSessionHas('_old_input.email', $email)
+            ->assertSessionMissing('_old_input.password');
+
+        $this->get(route('login'))
+            ->assertSee('value="'.$email.'"', false)
+            ->assertDontSee('value="'.$password.'"', false);
+    }
+
     public function test_successful_sign_in_requires_two_factor_setup_before_dashboard_access(): void
     {
         $user = User::factory()->create([

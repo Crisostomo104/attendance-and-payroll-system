@@ -8,7 +8,7 @@
     <title>Workforce overview · PayTrust</title>
     <link rel="icon" type="image/svg+xml" href="{{ asset('images/paytrust-app-icon.svg') }}">
     <link rel="apple-touch-icon" href="{{ asset('images/paytrust-app-icon-192.png') }}">
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @vite(['resources/css/app.css', 'resources/js/app.js', 'resources/js/navigation.js'])
 </head>
 <body class="editorial-dashboard">
     <div class="app-layout">
@@ -71,8 +71,8 @@
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4"/></svg>
                     </button>
                     <details class="mobile-nav">
-                        <summary aria-label="Open navigation menu"><span class="menu-lines" aria-hidden="true"></span><span class="sr-only">Menu</span></summary>
-                        <nav aria-label="Mobile navigation">
+                        @include('partials.nav-menu-toggle', ['menuId' => 'workspace-mobile-navigation'])
+                        <nav id="workspace-mobile-navigation" aria-label="Mobile navigation">
                             <a class="nav-link is-active" href="{{ route('dashboard') }}" aria-current="page">Overview</a>
                             <span class="nav-link is-disabled" aria-disabled="true">Employee directory <small>SOON</small></span>
                             <span class="nav-link is-disabled" aria-disabled="true">Attendance <small>SOON</small></span>
