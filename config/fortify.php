@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\RejectCrLfLoginEmail;
 use App\Http\Middleware\VerifyTurnstileToken;
 use Laravel\Fortify\Features;
 
@@ -74,7 +75,7 @@ return [
     |
     */
 
-    'home' => '/',
+    'home' => '/dashboard',
 
     /*
     |--------------------------------------------------------------------------
@@ -102,7 +103,7 @@ return [
     |
     */
 
-    'middleware' => ['web', VerifyTurnstileToken::class],
+    'middleware' => ['web', RejectCrLfLoginEmail::class, VerifyTurnstileToken::class],
 
     /*
     |--------------------------------------------------------------------------

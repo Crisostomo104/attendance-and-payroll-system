@@ -11,9 +11,20 @@ class AuthenticationTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_public_landing_page_is_available_without_authentication(): void
+    {
+        $this->get(route('landing'))
+            ->assertOk()
+            ->assertSee('Better workdays start with')
+            ->assertSee('Sign in')
+            ->assertSee('href="'.route('login').'"', false)
+            ->assertSee('paytrust-team-collaboration.jpg')
+            ->assertSee('Development preview');
+    }
+
     public function test_guests_are_redirected_to_sign_in_before_opening_the_dashboard(): void
     {
-        $this->get('/')
+        $this->get(route('dashboard'))
             ->assertRedirect(route('login'));
     }
 
@@ -28,12 +39,15 @@ class AuthenticationTest extends TestCase
     {
         $this->get(route('login'))
             ->assertOk()
-            ->assertSee('Welcome back');
+            ->assertSee('Welcome back')
+            ->assertSee('paytrust-logo-horizontal-tagline.svg')
+            ->assertSee('paytrust-app-icon.svg');
 
         $this->actingAs(User::factory()->create())
             ->get(route('password.confirm'))
             ->assertOk()
-            ->assertSee('Confirm your password');
+            ->assertSee('Confirm your password')
+            ->assertSee('paytrust-logo-horizontal-tagline.svg');
     }
 
     public function test_inactive_accounts_cannot_sign_in(): void
@@ -63,11 +77,11 @@ class AuthenticationTest extends TestCase
         $this->post(route('login'), [
             'email' => 'NEW.ADMIN@example.test',
             'password' => 'A-Strong-Password-123',
-        ])->assertRedirect('/');
+        ])->assertRedirect(route('dashboard'));
 
         $this->assertAuthenticatedAs($user);
 
-        $this->get('/')
+        $this->get(route('dashboard'))
             ->assertRedirect(route('security.two-factor.setup'));
 
         $this->get(route('security.two-factor.setup'))
@@ -91,7 +105,8 @@ class AuthenticationTest extends TestCase
 
         $this->get(route('two-factor.login'))
             ->assertOk()
-            ->assertSee('Verify it’s you');
+            ->assertSee('Verify it’s you')
+            ->assertSee('paytrust-logo-horizontal-tagline.svg');
 
         $this->assertGuest();
     }
@@ -116,7 +131,8 @@ class AuthenticationTest extends TestCase
             ->get(route('security.two-factor.setup'))
             ->assertOk()
             ->assertSee('Set up two-step verification')
-            ->assertSee('Start secure setup');
+            ->assertSee('Start secure setup')
+            ->assertSee('paytrust-logo-horizontal-tagline.svg');
     }
 
     public function test_dashboard_is_available_only_after_two_factor_is_confirmed(): void
@@ -128,12 +144,16 @@ class AuthenticationTest extends TestCase
         ]);
 
         $this->actingAs($user)
-            ->get('/')
+            ->get(route('dashboard'))
             ->assertOk()
             ->assertSee('PayTrust')
             ->assertSee('Workforce overview')
             ->assertSee('Your workspace is being set up')
             ->assertSee('No HRMS records are connected yet')
+            ->assertSee('Activity feed')
+            ->assertDontSee('Live feed')
+            ->assertSee('paytrust-logo-horizontal-tagline.svg')
+            ->assertSee('paytrust-app-icon-192.png')
             ->assertSee('Payroll calculations will remain unavailable');
     }
 
@@ -163,6 +183,7 @@ class AuthenticationTest extends TestCase
 
         $this->assertTrue($user->hasRole('system_admin'));
         $this->assertNotSame('S3cure-Passphrase!2026', $user->password);
+        $this->assertTrue($user->must_change_password);
         $this->assertNull($user->two_factor_secret);
     }
 

@@ -60,7 +60,7 @@ class TurnstileVerificationTest extends TestCase
             'email' => $user->email,
             'password' => 'A-Strong-Password-123',
             'cf-turnstile-response' => 'XXXX.DUMMY.TOKEN.XXXX',
-        ])->assertRedirect('/');
+        ])->assertRedirect(route('dashboard'));
 
         $this->assertAuthenticatedAs($user);
         Http::assertSent(fn (ClientRequest $request): bool => $request->url() === self::SITEVERIFY_URL

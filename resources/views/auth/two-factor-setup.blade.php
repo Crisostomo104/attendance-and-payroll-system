@@ -3,8 +3,10 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#f6f7fb">
+    <meta name="theme-color" content="#0F2E3D">
     <title>Two-step verification setup · PayTrust</title>
+    <link rel="icon" type="image/svg+xml" href="{{ asset('images/paytrust-app-icon.svg') }}">
+    <link rel="apple-touch-icon" href="{{ asset('images/paytrust-app-icon-192.png') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="auth-page">
@@ -16,8 +18,7 @@
     <main class="auth-shell">
         <section class="auth-panel auth-panel-wide" aria-labelledby="setup-title">
             <a class="auth-brand" href="/" aria-label="PayTrust">
-                <span class="brand-mark" aria-hidden="true">P</span>
-                <span><strong>PayTrust</strong><small>PEOPLE &amp; PAYROLL</small></span>
+                <img class="brand-logo" src="{{ asset('images/paytrust-logo-horizontal-tagline.svg') }}" alt="">
             </a>
             <p class="eyebrow">REQUIRED ACCOUNT SECURITY</p>
             <h1 id="setup-title">Set up two-step verification</h1>

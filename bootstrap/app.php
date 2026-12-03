@@ -1,5 +1,8 @@
 <?php
 
+use App\Http\Middleware\EnsurePasswordChange;
+use App\Http\Middleware\LimitJsonRequestBody;
+use App\Http\Middleware\RejectCrLfLoginEmail;
 use App\Http\Middleware\VerifyTurnstileToken;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -13,6 +16,12 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
+        $middleware->prepend(LimitJsonRequestBody::class);
+        $middleware->appendToGroup('web', EnsurePasswordChange::class);
+        $middleware->prependToPriorityList(
+            ThrottleRequests::class,
+            RejectCrLfLoginEmail::class
+        );
         $middleware->appendToPriorityList(
             ThrottleRequests::class,
             VerifyTurnstileToken::class

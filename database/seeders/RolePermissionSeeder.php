@@ -23,5 +23,6 @@ class RolePermissionSeeder extends Seeder
 
         Role::findOrCreate('system_admin', 'web')->givePermissionTo($permissions);
         Role::findOrCreate('hr_manager', 'web')->givePermissionTo($permissions);
+        Role::findOrCreate('employee', 'web');
     }
 }

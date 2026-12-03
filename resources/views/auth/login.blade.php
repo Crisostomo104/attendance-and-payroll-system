@@ -3,9 +3,11 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#f6f7fb">
+    <meta name="theme-color" content="#0F2E3D">
     <title>Sign in · PayTrust</title>
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <link rel="icon" type="image/svg+xml" href="{{ asset('images/paytrust-app-icon.svg') }}">
+    <link rel="apple-touch-icon" href="{{ asset('images/paytrust-app-icon-192.png') }}">
+    @vite(['resources/css/app.css', 'resources/js/app.js', 'resources/js/cookie-notice.js'])
     @if (config('turnstile.enabled') && filled(config('turnstile.site_key')))
         <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
     @endif
@@ -14,8 +16,7 @@
     <main class="auth-shell">
         <section class="auth-panel" aria-labelledby="login-title">
             <a class="auth-brand" href="/" aria-label="PayTrust">
-                <span class="brand-mark" aria-hidden="true">P</span>
-                <span><strong>PayTrust</strong><small>PEOPLE &amp; PAYROLL</small></span>
+                <img class="brand-logo" src="{{ asset('images/paytrust-logo-horizontal-tagline.svg') }}" alt="">
             </a>
             <p class="eyebrow">SECURE WORKSPACE</p>
             <h1 id="login-title">Welcome back</h1>
@@ -51,8 +52,13 @@
 
                 <button class="auth-submit" type="submit" @disabled(config('turnstile.enabled') && (! filled(config('turnstile.site_key')) || ! filled(config('turnstile.secret_key'))))>Sign in</button>
             </form>
-            <p class="auth-footnote">Account access is managed by your PayTrust administrator.</p>
+            <p class="auth-footnote">
+                Account access is managed by your PayTrust administrator.
+                Read our <a href="{{ route('privacy-policy') }}">Privacy Policy</a> and
+                <a href="{{ route('terms-of-service') }}">Terms of Service</a>.
+            </p>
         </section>
     </main>
+    @include('partials.cookie-notice')
 </body>
 </html>

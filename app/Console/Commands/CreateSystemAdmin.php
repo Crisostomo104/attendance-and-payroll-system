@@ -73,10 +73,11 @@ class CreateSystemAdmin extends Command
                 'email_verified_at' => now(),
                 'password' => $password,
             ]);
+            $user->forceFill(['must_change_password' => true])->save();
             $user->assignRole($role);
         });
 
-        $this->info('System administrator created. Sign in and complete two-factor setup.');
+        $this->info('System administrator created. Change the temporary password and complete two-factor setup before using the workspace.');
 
         return self::SUCCESS;
     }

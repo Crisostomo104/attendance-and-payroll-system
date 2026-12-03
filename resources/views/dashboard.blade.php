@@ -3,22 +3,23 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#f6f7fb">
+    <meta name="theme-color" content="#0F2E3D">
     <meta name="description" content="Development-stage Philippine HRMS dashboard. No live payroll data is connected.">
     <title>Workforce overview · PayTrust</title>
+    <link rel="icon" type="image/svg+xml" href="{{ asset('images/paytrust-app-icon.svg') }}">
+    <link rel="apple-touch-icon" href="{{ asset('images/paytrust-app-icon-192.png') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="editorial-dashboard">
     <div class="app-layout">
         <aside class="sidebar" aria-label="Main navigation">
-            <a class="brand" href="/" aria-label="PayTrust home">
-                <span class="brand-mark" aria-hidden="true">P</span>
-                <span class="brand-copy"><strong>PayTrust</strong><small>PEOPLE &amp; PAYROLL</small></span>
+            <a class="brand" href="{{ route('dashboard') }}" aria-label="PayTrust workspace">
+                <img class="brand-logo" src="{{ asset('images/paytrust-logo-horizontal-tagline.svg') }}" alt="">
             </a>
 
             <nav class="primary-nav">
                 <p class="nav-label">WORKSPACE</p>
-                <a class="nav-link is-active" href="/" aria-current="page">
+                <a class="nav-link is-active" href="{{ route('dashboard') }}" aria-current="page">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>
                     <span>Overview</span>
                 </a>
@@ -57,7 +58,7 @@
 
         <div class="workspace">
             <header class="topbar">
-                <a class="mobile-brand" href="/" aria-label="PayTrust home"><span class="brand-mark" aria-hidden="true">P</span><strong>PayTrust</strong></a>
+                <a class="mobile-brand" href="{{ route('dashboard') }}" aria-label="PayTrust workspace"><img class="mobile-brand-icon" src="{{ asset('images/paytrust-app-icon.svg') }}" alt=""><strong>PayTrust</strong></a>
                 <div class="breadcrumb"><span>Workspace</span><span aria-hidden="true">/</span><strong>Overview</strong></div>
                 <div class="topbar-actions">
                     <span class="today-label">{{ now('Asia/Manila')->format('D, M j, Y') }}</span>
@@ -72,7 +73,7 @@
                     <details class="mobile-nav">
                         <summary aria-label="Open navigation menu"><span class="menu-lines" aria-hidden="true"></span><span class="sr-only">Menu</span></summary>
                         <nav aria-label="Mobile navigation">
-                            <a class="nav-link is-active" href="/" aria-current="page">Overview</a>
+                            <a class="nav-link is-active" href="{{ route('dashboard') }}" aria-current="page">Overview</a>
                             <span class="nav-link is-disabled" aria-disabled="true">Employee directory <small>SOON</small></span>
                             <span class="nav-link is-disabled" aria-disabled="true">Attendance <small>SOON</small></span>
                             <span class="nav-link is-disabled" aria-disabled="true">Requests <small>SOON</small></span>
@@ -105,7 +106,7 @@
                 <p class="editorial-section-label">WORKFORCE SUMMARY</p>
                 <section class="metric-grid" aria-label="Workforce summary">
                     <article class="metric-card">
-                        <div class="metric-top"><span>Active employees</span><span class="metric-icon icon-violet" aria-hidden="true">
+                        <div class="metric-top"><span>Active employees</span><span class="metric-icon icon-brand" aria-hidden="true">
                             <svg viewBox="0 0 24 24"><path d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20"/><circle cx="10" cy="7.5" r="3.5"/><path d="M16 4.2a3.5 3.5 0 0 1 0 6.6"/></svg>
                         </span></div>
                         <p class="metric-value" aria-label="Not available">—</p>
@@ -138,7 +139,7 @@
                     <section class="panel activity-panel" aria-labelledby="activity-title">
                         <div class="panel-heading">
                             <div><p class="editorial-section-label">ACTIVITY REGISTER</p><h2 id="activity-title">Recent activity</h2><p>Updates from across your workspace</p></div>
-                            <span class="quiet-label">Live feed</span>
+                            <span class="quiet-label">Activity feed</span>
                         </div>
                         <div class="empty-state">
                             <span class="empty-icon" aria-hidden="true">
@@ -173,7 +174,7 @@
 
     <dialog class="developer-dialog" id="developer-dialog" aria-labelledby="developer-dialog-title">
         <form method="dialog" class="dialog-close-form"><button class="icon-button" aria-label="Close dialog">×</button></form>
-        <span class="dialog-mark" aria-hidden="true">P</span>
+        <img class="dialog-logo-icon" src="{{ asset('images/paytrust-app-icon.svg') }}" alt="">
         <p class="eyebrow">PROJECT INFORMATION</p>
         <h2 id="developer-dialog-title">PayTrust</h2>
         <p>This workspace is under development. Employee, attendance, approval, and payroll features are not connected yet. Payroll calculations will remain unavailable until verified statutory tables and approval controls are implemented.</p>

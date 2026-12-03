@@ -9,7 +9,9 @@ Implementation status: **FOUNDATION IN PROGRESS**. The PayTrust dashboard, initi
 - PayTrust-branded dashboard with honest empty states and no sample HR/payroll records.
 - Fortify sign-in, inactive-user rejection, login and MFA rate limits, and authenticator-based two-factor setup/challenge.
 - Public registration and password reset disabled; first administrator is provisioned interactively through `paytrust:admin:create`, with no default account or password.
-- Spatie roles/permissions seeded for the initial system-admin and HR-manager roles.
+- Temporary passwords must be changed before workspace or two-factor setup; local demo account provisioning is an explicit, environment-guarded command and is not part of the default seeder.
+- Spatie roles/permissions seeded for the initial system-admin, HR-manager, and employee roles.
+- Draft public privacy, terms, and cookie pages with an essential-cookie notice and a source-based third-party inventory; legal operator identity and production privacy decisions remain open.
 - User public ULIDs and normalized email addresses; two-factor secrets and recovery codes are excluded from model serialization.
 - Base, two-factor, permissions, and identity migrations run successfully against the isolated local MySQL database.
 - Focused authentication and admin-provisioning feature tests pass on SQLite in-memory.
@@ -26,7 +28,7 @@ No employee directory, attendance, requests/approvals, payroll, statutory calcul
 
 ## Open release blockers
 
-- The dependency lockfile has unresolved Laravel security advisories. Resolve these before release; changing the Laravel major version requires confirming the build-spec constraint.
+- Composer audit is clean on Laravel 12.75.0 after the approved dependency remediation; application-level security gates and the independent review remain outstanding.
 - Phase 0 remains open until the complete schema and audit controls, architecture contracts, permission matrix, threat model, component demo, CI, backup, and rollback procedures are approved and verified.
 - The HRMS feature phases and independent security review are outstanding.
 
