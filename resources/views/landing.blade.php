@@ -60,13 +60,6 @@
                             <a class="landing-secondary-link" href="{{ route('login') }}">Already have access? <strong>Sign in</strong></a>
                         @endauth
                     </div>
-
-                    <div class="landing-security-note">
-                        <span class="landing-security-icon" aria-hidden="true">
-                            <svg viewBox="0 0 24 24"><path d="M12 3.5 19 6v5.2c0 4.2-2.8 7.7-7 9.3-4.2-1.6-7-5.1-7-9.3V6l7-2.5Z"/><path d="m9 12 2 2 4-4"/></svg>
-                        </span>
-                        <p><strong>Security from the foundation</strong><span>Administrative access requires two-step verification.</span></p>
-                    </div>
                 </div>
 
                 <figure class="landing-photo">

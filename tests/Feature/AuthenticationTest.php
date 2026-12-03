@@ -19,7 +19,9 @@ class AuthenticationTest extends TestCase
             ->assertSee('Sign in')
             ->assertSee('href="'.route('login').'"', false)
             ->assertSee('paytrust-team-collaboration.jpg')
-            ->assertSee('Development preview');
+            ->assertSee('Development preview')
+            ->assertDontSee('Security from the foundation')
+            ->assertDontSee('Not available yet');
     }
 
     public function test_guests_are_redirected_to_sign_in_before_opening_the_dashboard(): void

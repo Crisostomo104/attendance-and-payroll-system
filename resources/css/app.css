@@ -1954,11 +1954,14 @@ summary:focus-visible,
 .landing-hero-grid {
     display: grid;
     grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
-    align-items: center;
+    align-items: stretch;
     gap: clamp(36px, 6vw, 82px);
 }
 
 .landing-hero-copy {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
     padding: 15px 0;
 }
 
@@ -2054,52 +2057,6 @@ summary:focus-visible,
 
 .landing-secondary-link strong {
     color: var(--brand-accent-strong);
-}
-
-.landing-security-note {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-top: 39px;
-    padding-top: 18px;
-    border-top: 1px solid var(--rule);
-}
-
-.landing-security-icon {
-    display: grid;
-    width: 36px;
-    height: 36px;
-    flex: 0 0 auto;
-    place-items: center;
-    border: 1px solid var(--brand-accent-border);
-    color: var(--brand-accent-strong);
-}
-
-.landing-security-icon svg {
-    width: 18px;
-    height: 18px;
-    fill: none;
-    stroke: currentColor;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    stroke-width: 1.6;
-}
-
-.landing-security-note p {
-    display: grid;
-    gap: 4px;
-    margin: 0;
-    color: #4a5662;
-    font-size: 11px;
-}
-
-.landing-security-note p strong {
-    color: #273b47;
-    font-weight: 700;
-}
-
-.landing-security-note p span {
-    color: #66717b;
 }
 
 .landing-photo {
@@ -2594,10 +2551,6 @@ summary:focus-visible,
         margin-top: 21px;
     }
 
-    .landing-security-note {
-        margin-top: 25px;
-    }
-
     .landing-photo {
         min-height: 365px;
         aspect-ratio: 1.2;
@@ -3003,10 +2956,6 @@ summary:focus-visible,
 
     .landing-hero-copy > :nth-child(4) {
         animation-delay: .22s;
-    }
-
-    .landing-hero-copy > :nth-child(5) {
-        animation-delay: .28s;
     }
 
     .landing-photo {
