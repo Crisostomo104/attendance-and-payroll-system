@@ -1,8 +1,12 @@
 <?php
 
+use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DepartmentController;
 use App\Http\Controllers\EmployeeController;
+use App\Http\Controllers\KioskController;
 use App\Http\Controllers\PasswordChangeController;
+use App\Http\Controllers\QrTokenController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/health', function () {
@@ -36,4 +40,16 @@ Route::middleware(['auth'])->group(function (): void {
     Route::get('/employees/{employee}/edit', [EmployeeController::class, 'edit'])->name('employees.edit');
     Route::put('/employees/{employee}', [EmployeeController::class, 'update'])->name('employees.update');
     Route::post('/employees/{employee}/activate', [EmployeeController::class, 'activate'])->name('employees.activate');
+    Route::get('/employees/{employee}/qr', [QrTokenController::class, 'show'])->name('employees.qr.show');
+    Route::post('/employees/{employee}/qr', [QrTokenController::class, 'issue'])->name('employees.qr.issue');
+
+    Route::get('/departments', [DepartmentController::class, 'index'])->name('departments.index');
+    Route::post('/departments', [DepartmentController::class, 'store'])->name('departments.store');
+    Route::delete('/departments/{department}', [DepartmentController::class, 'destroy'])->name('departments.destroy');
+
+    Route::get('/attendance', [AttendanceController::class, 'index'])->name('attendance.index');
+    Route::post('/attendance/{sessionPublicId}/time-out', [AttendanceController::class, 'fillMissingTimeOut'])->name('attendance.missing-timeout');
+
+    Route::get('/kiosk', [KioskController::class, 'show'])->name('kiosk.show');
+    Route::post('/kiosk/scan', [KioskController::class, 'scan'])->name('kiosk.scan');
 });

@@ -42,10 +42,25 @@
                         <span>Employee directory</span><small>HR / FINANCE</small>
                     </span>
                 @endcanany
-                <span class="nav-link is-disabled" aria-disabled="true" title="Attendance is not available yet">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></svg>
-                    <span>Attendance</span><small>SOON</small>
-                </span>
+                @can('create', App\Models\Employee::class)
+                    <a class="nav-link {{ request()->routeIs('departments.*') ? 'is-active' : '' }}" href="{{ route('departments.index') }}" @if (request()->routeIs('departments.*')) aria-current="page" @endif>
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6 20V7l6-3 6 3v13M10 11h4M10 15h4"/></svg>
+                        <span>Departments</span>
+                    </a>
+                    <a class="nav-link {{ request()->routeIs('attendance.*') ? 'is-active' : '' }}" href="{{ route('attendance.index') }}" @if (request()->routeIs('attendance.*')) aria-current="page" @endif>
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></svg>
+                        <span>Attendance</span>
+                    </a>
+                    <a class="nav-link {{ request()->routeIs('kiosk.*') ? 'is-active' : '' }}" href="{{ route('kiosk.show') }}">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7V4h3M17 4h3v3M4 17v3h3M17 20h3v-3M8 8h3v3H8zM13 8h3v3h-3zM8 13h3v3H8zM13 13h3v3h-3z"/></svg>
+                        <span>QR Kiosk</span>
+                    </a>
+                @else
+                    <span class="nav-link is-disabled" aria-disabled="true" title="Attendance is not available yet">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></svg>
+                        <span>Attendance</span><small>SOON</small>
+                    </span>
+                @endcan
                 <span class="nav-link is-disabled" aria-disabled="true" title="Requests are not available yet">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h7l4 4V20a.5.5 0 0 1-.5.5h-11A1.5 1.5 0 0 1 5 19V5a1.5 1.5 0 0 1 1.5-1.5Z"/><path d="M14 3.5V8h4M8.5 12h7M8.5 16h7"/></svg>
                     <span>Requests</span><small>SOON</small>
@@ -95,7 +110,13 @@
                             @else
                                 <span class="nav-link is-disabled" aria-disabled="true">Employee directory <small>HR / FINANCE</small></span>
                             @endcanany
-                            <span class="nav-link is-disabled" aria-disabled="true">Attendance <small>SOON</small></span>
+                            @can('create', App\Models\Employee::class)
+                                <a class="nav-link {{ request()->routeIs('departments.*') ? 'is-active' : '' }}" href="{{ route('departments.index') }}" @if (request()->routeIs('departments.*')) aria-current="page" @endif>Departments</a>
+                                <a class="nav-link {{ request()->routeIs('attendance.*') ? 'is-active' : '' }}" href="{{ route('attendance.index') }}" @if (request()->routeIs('attendance.*')) aria-current="page" @endif>Attendance</a>
+                                <a class="nav-link {{ request()->routeIs('kiosk.*') ? 'is-active' : '' }}" href="{{ route('kiosk.show') }}">QR Kiosk</a>
+                            @else
+                                <span class="nav-link is-disabled" aria-disabled="true">Attendance <small>SOON</small></span>
+                            @endcan
                             <span class="nav-link is-disabled" aria-disabled="true">Requests <small>SOON</small></span>
                             <span class="nav-link is-disabled" aria-disabled="true">Payroll <small>SOON</small></span>
                             <span class="nav-link is-disabled" aria-disabled="true">Reports <small>SOON</small></span>

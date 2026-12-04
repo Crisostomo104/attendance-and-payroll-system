@@ -31,8 +31,10 @@ class StoreUpdateEmployeeRequest extends FormRequest
         }
 
         return [
-            'employee_no' => ['required', 'string', 'max:50', $employeeNo],
+            'employee_no' => [$employee instanceof Employee ? 'required' : 'nullable', 'string', 'max:50', $employeeNo],
             'user_public_id' => ['nullable', 'string', 'ulid', Rule::exists('users', 'public_id')],
+            'account_email' => ['nullable', 'email:rfc', 'max:255', Rule::unique('users', 'email')],
+            'account_password' => ['nullable', 'required_with:account_email', 'string', 'min:12', 'max:255'],
             'name' => ['required', 'string', 'max:255'],
             'birthdate' => ['required', 'date', 'before_or_equal:today'],
             'contact' => ['required', 'string', 'max:255'],

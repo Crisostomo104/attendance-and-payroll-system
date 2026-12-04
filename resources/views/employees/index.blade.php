@@ -63,6 +63,7 @@
                         </div>
                         <div class="employee-card-actions">
                             @can('update', $employee)
+                                <a class="employee-secondary-button" href="{{ route('employees.qr.show', $employee) }}">QR card</a>
                                 <a class="employee-secondary-button" href="{{ route('employees.edit', $employee) }}">Edit profile</a>
                             @endcan
                             @can('activate', $employee)

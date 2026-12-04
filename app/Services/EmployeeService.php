@@ -11,12 +11,30 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class EmployeeService
 {
     public function __construct(private readonly AuditLogWriter $auditLogWriter) {}
+
+    public function generateNextEmployeeNo(User $actor): string
+    {
+        $numbers = Employee::query()
+            ->where('company_id', $actor->company_id)
+            ->pluck('employee_no');
+
+        $max = 1000;
+
+        foreach ($numbers as $code) {
+            if (preg_match('/(\d+)$/', (string) $code, $matches)) {
+                $max = max($max, (int) $matches[1]);
+            }
+        }
+
+        return 'PT-'.($max + 1);
+    }
 
     public function create(array $attributes, User $actor): Employee
     {
@@ -26,13 +44,32 @@ class EmployeeService
                 $attributes['department'],
                 $attributes['position']
             );
+
             $userId = $this->resolveEmployeeAccountId(
                 $attributes['user_public_id'] ?? null,
                 $actor
             );
 
+            if ($userId === null && filled($attributes['account_email'] ?? null)) {
+                $account = User::query()->create([
+                    'company_id' => $actor->company_id,
+                    'name' => trim((string) $attributes['name']),
+                    'email' => Str::lower(trim((string) $attributes['account_email'])),
+                    'password' => Hash::make((string) $attributes['account_password']),
+                    'is_active' => true,
+                ]);
+                $account->forceFill(['must_change_password' => true])->save();
+                $account->assignRole('employee');
+                $userId = $account->getKey();
+            }
+
+            $employeeNo = filled($attributes['employee_no'] ?? null)
+                ? trim((string) $attributes['employee_no'])
+                : $this->generateNextEmployeeNo($actor);
+
             $employee = Employee::query()->create([
-                ...Arr::except($attributes, ['department', 'position', 'user_public_id']),
+                ...Arr::except($attributes, ['department', 'position', 'user_public_id', 'account_email', 'account_password']),
+                'employee_no' => $employeeNo,
                 'company_id' => $actor->company_id,
                 'user_id' => $userId,
                 'department_id' => $department->getKey(),

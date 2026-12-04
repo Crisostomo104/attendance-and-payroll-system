@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreUpdateEmployeeRequest;
+use App\Models\Department;
 use App\Models\Employee;
 use App\Models\User;
 use App\Services\EmployeeService;
@@ -43,13 +44,20 @@ class EmployeeController extends Controller
         return view('employees.index', compact('employees', 'search'));
     }
 
-    public function create(Request $request): View
+    public function create(Request $request, EmployeeService $employeeService): View
     {
         $this->authorize('create', Employee::class);
+
+        $departments = Department::query()
+            ->where('company_id', $request->user()->company_id)
+            ->orderBy('name')
+            ->get();
 
         return view('employees.form', [
             'employee' => new Employee,
             'employeeAccounts' => $this->employeeAccounts($request->user()),
+            'departments' => $departments,
+            'suggestedEmployeeNo' => $employeeService->generateNextEmployeeNo($request->user()),
             'isEditing' => false,
         ]);
     }
@@ -70,10 +78,16 @@ class EmployeeController extends Controller
         $this->authorize('update', $employee);
 
         $employee->load(['department', 'position', 'user']);
+        $departments = Department::query()
+            ->where('company_id', $request->user()->company_id)
+            ->orderBy('name')
+            ->get();
 
         return view('employees.form', [
             'employee' => $employee,
             'employeeAccounts' => $this->employeeAccounts($request->user(), $employee),
+            'departments' => $departments,
+            'suggestedEmployeeNo' => $employee->employee_no,
             'isEditing' => true,
         ]);
     }
