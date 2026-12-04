@@ -4148,3 +4148,12 @@ summary:focus-visible,
 .pt-footer-legal a:hover {
     color: #eaf3f1;
 }
+
+.pt-hero {
+    padding: 20px 0 24px;
+}
+
+.pt-section,
+.pt-split {
+    padding: 24px 0;
+}

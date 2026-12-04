@@ -15,13 +15,13 @@
 
     <header class="landing-header">
         <div class="landing-container landing-header-inner">
-            <a class="landing-brand" href="#how-it-works" aria-label="PayTrust — back to overview">
+            <a class="landing-brand" href="#overview" aria-label="PayTrust — back to overview">
                 <img src="{{ asset('images/paytrust-logo-horizontal-tagline.svg') }}" alt="PayTrust">
             </a>
 
             <nav class="landing-nav" aria-label="Main navigation">
-                <a href="#platform">Features</a>
                 <a href="#how-it-works">How it works</a>
+                <a href="#platform">Features</a>
                 <a href="#principles">About Us</a>
             </nav>
 
@@ -35,8 +35,8 @@
                 <details class="mobile-nav landing-mobile-nav">
                     @include('partials.nav-menu-toggle', ['menuId' => 'landing-mobile-navigation'])
                     <nav id="landing-mobile-navigation" aria-label="Mobile main navigation">
-                        <a href="#platform">Features</a>
                         <a href="#how-it-works">How it works</a>
+                        <a href="#platform">Features</a>
                         <a href="#principles">About Us</a>
                     </nav>
                 </details>
@@ -45,7 +45,7 @@
     </header>
 
     <main id="main-content">
-        <section class="pt-hero" id="how-it-works" aria-labelledby="landing-title">
+        <section class="pt-hero" id="overview" aria-labelledby="landing-title">
             <div class="landing-container">
                 <div class="pt-hero-card">
                     <div class="pt-hero-content">
@@ -72,22 +72,32 @@
             </div>
         </section>
 
-        <section class="pt-split" id="principles" aria-labelledby="principles-title">
-            <div class="landing-container pt-split-grid">
-                <div class="pt-split-copy">
-                    <p class="pt-eyebrow">ABOUT PAYTRUST</p>
-                    <h2 id="principles-title">Made for the way work gets done here.</h2>
-                    <p class="pt-lede">PayTrust brings the people side of a business into one considered space, with clear access and an honest view of what is ready today.</p>
-                    <ul class="pt-bullets">
-                        <li>Employee records with roles and the details organizations rely on.</li>
-                        <li>Attendance and requests designed for clear review and follow-through.</li>
-                        <li>Payroll preparation that waits for verified rules and approvals.</li>
-                    </ul>
-                    <a class="pt-text-link" href="#platform">See what is ready <span aria-hidden="true">→</span></a>
+        <section class="pt-section" id="how-it-works" aria-labelledby="how-it-works-title">
+            <div class="landing-container">
+                <p class="pt-eyebrow">HOW IT WORKS</p>
+                <h2 id="how-it-works-title">Three steps, one clear workspace.</h2>
+                <p class="pt-lede">A look at how the pieces fit together and what is ready to use today.</p>
+
+                <div class="pt-step-grid">
+                    <article class="pt-step">
+                        <span class="pt-step-number">01</span>
+                        <strong>Set up your people</strong>
+                        <p>HR creates employee profiles, assigns roles, and links accounts with clear access.</p>
+                        <small>Available in preview</small>
+                    </article>
+                    <article class="pt-step">
+                        <span class="pt-step-number">02</span>
+                        <strong>Connect the work</strong>
+                        <p>Attendance and requests feed into one review flow before anything reaches payroll.</p>
+                        <small>Planned</small>
+                    </article>
+                    <article class="pt-step">
+                        <span class="pt-step-number">03</span>
+                        <strong>Prepare payroll</strong>
+                        <p>Verified rules and approvals drive preparation, never guessed amounts.</p>
+                        <small>Planned</small>
+                    </article>
                 </div>
-                <figure class="pt-split-photo">
-                    <img src="{{ asset('images/paytrust-team-collaboration.jpg') }}" alt="Colleagues working together around a table in a bright office" loading="lazy">
-                </figure>
             </div>
         </section>
 
@@ -117,12 +127,31 @@
             </div>
         </section>
 
+        <section class="pt-split" id="principles" aria-labelledby="principles-title">
+            <div class="landing-container pt-split-grid">
+                <div class="pt-split-copy">
+                    <p class="pt-eyebrow">ABOUT PAYTRUST</p>
+                    <h2 id="principles-title">Made for the way work gets done here.</h2>
+                    <p class="pt-lede">PayTrust brings the people side of a business into one considered space, with clear access and an honest view of what is ready today.</p>
+                    <ul class="pt-bullets">
+                        <li>Employee records with roles and the details organizations rely on.</li>
+                        <li>Attendance and requests designed for clear review and follow-through.</li>
+                        <li>Payroll preparation that waits for verified rules and approvals.</li>
+                    </ul>
+                    <a class="pt-text-link" href="#platform">See what is ready <span aria-hidden="true">→</span></a>
+                </div>
+                <figure class="pt-split-photo">
+                    <img src="{{ asset('images/paytrust-team-collaboration.jpg') }}" alt="Colleagues working together around a table in a bright office" loading="lazy">
+                </figure>
+            </div>
+        </section>
+
     </main>
 
     <footer class="landing-footer pt-footer">
         <div class="landing-container pt-footer-grid">
             <div class="pt-footer-brandcol">
-                <a class="landing-footer-brand" href="#how-it-works" aria-label="PayTrust — back to overview">
+                <a class="landing-footer-brand" href="#overview" aria-label="PayTrust — back to overview">
                     <img src="{{ asset('images/paytrust-logo-horizontal-tagline.svg') }}" alt="PayTrust">
                 </a>
                 <p>HRMS and payroll for teams in the Philippines.</p>
