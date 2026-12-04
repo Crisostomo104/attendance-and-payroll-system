@@ -81,19 +81,16 @@
                 <div class="pt-step-grid">
                     <article class="pt-step">
                         <span class="pt-step-number">01</span>
-                        <small>Available in preview</small>
                         <strong>Set up your people</strong>
                         <p>HR creates employee profiles, assigns roles, and links accounts with clear access.</p>
                     </article>
                     <article class="pt-step">
                         <span class="pt-step-number">02</span>
-                        <small>Planned</small>
                         <strong>Connect the work</strong>
                         <p>Attendance and requests feed into one review flow before anything reaches payroll.</p>
                     </article>
                     <article class="pt-step">
                         <span class="pt-step-number">03</span>
-                        <small>Planned</small>
                         <strong>Prepare payroll</strong>
                         <p>Verified rules and approvals drive preparation, never guessed amounts.</p>
                     </article>
@@ -143,6 +140,38 @@
                 <figure class="pt-split-photo">
                     <img src="{{ asset('images/paytrust-team-collaboration.jpg') }}" alt="Colleagues working together around a table in a bright office" loading="lazy">
                 </figure>
+            </div>
+        </section>
+
+        <section class="pt-faq" id="faq" aria-labelledby="faq-title">
+            <div class="landing-container pt-faq-grid">
+                <div>
+                    <p class="pt-eyebrow">FAQ</p>
+                    <h2 id="faq-title">Questions teams ask.</h2>
+                    <p class="pt-lede">Straight answers about what PayTrust is today, and what is still being built.</p>
+                </div>
+                <div class="pt-faq-list">
+                    <details class="pt-faq-item">
+                        <summary>What is PayTrust right now?</summary>
+                        <p>A development-stage HRMS and payroll workspace for Filipino teams. Employee records and role-based access are available in preview; attendance, requests and payroll are still in progress.</p>
+                    </details>
+                    <details class="pt-faq-item">
+                        <summary>Is there live employee or payroll data?</summary>
+                        <p>No. No live records are connected, and no sample amounts are presented as real business data.</p>
+                    </details>
+                    <details class="pt-faq-item">
+                        <summary>Who can see employee information?</summary>
+                        <p>Access follows assigned roles and company scope. Two-step verification is required before anyone opens the workspace.</p>
+                    </details>
+                    <details class="pt-faq-item">
+                        <summary>Can I use attendance and payroll today?</summary>
+                        <p>Not yet. Those workflows are on the roadmap and will arrive with clear controls and an honest view of what is ready.</p>
+                    </details>
+                    <details class="pt-faq-item">
+                        <summary>How do I get access?</summary>
+                        <p>Accounts are provisioned by your PayTrust administrator. There are no self-serve sign-ups or default credentials.</p>
+                    </details>
+                </div>
             </div>
         </section>
 
