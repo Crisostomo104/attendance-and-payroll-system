@@ -30,11 +30,16 @@ class StoreUpdateEmployeeRequest extends FormRequest
             $employeeNo->ignore($employee->getKey());
         }
 
+        $emailRules = ['nullable', 'email:rfc', 'max:255'];
+        if (blank($this->input('user_public_id'))) {
+            $emailRules[] = Rule::unique('users', 'email');
+        }
+
         return [
             'employee_no' => [$employee instanceof Employee ? 'required' : 'nullable', 'string', 'max:50', $employeeNo],
             'user_public_id' => ['nullable', 'string', 'ulid', Rule::exists('users', 'public_id')],
-            'account_email' => ['nullable', 'email:rfc', 'max:255', Rule::unique('users', 'email')],
-            'account_password' => ['nullable', 'required_with:account_email', 'string', 'min:12', 'max:255'],
+            'account_email' => $emailRules,
+            'account_password' => ['nullable', 'string', 'min:8', 'max:255'],
             'name' => ['required', 'string', 'max:255'],
             'birthdate' => ['required', 'date', 'before_or_equal:today'],
             'contact' => ['required', 'string', 'max:255'],

@@ -51,11 +51,15 @@ class EmployeeService
             );
 
             if ($userId === null && filled($attributes['account_email'] ?? null)) {
+                $rawPassword = filled($attributes['account_password'] ?? null)
+                    ? (string) $attributes['account_password']
+                    : 'password123';
+
                 $account = User::query()->create([
                     'company_id' => $actor->company_id,
                     'name' => trim((string) $attributes['name']),
                     'email' => Str::lower(trim((string) $attributes['account_email'])),
-                    'password' => Hash::make((string) $attributes['account_password']),
+                    'password' => Hash::make($rawPassword),
                     'is_active' => true,
                 ]);
                 $account->forceFill(['must_change_password' => true])->save();

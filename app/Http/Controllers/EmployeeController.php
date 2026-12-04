@@ -50,6 +50,7 @@ class EmployeeController extends Controller
 
         $departments = Department::query()
             ->where('company_id', $request->user()->company_id)
+            ->with(['positions' => fn ($query) => $query->orderBy('name')])
             ->orderBy('name')
             ->get();
 
@@ -80,6 +81,7 @@ class EmployeeController extends Controller
         $employee->load(['department', 'position', 'user']);
         $departments = Department::query()
             ->where('company_id', $request->user()->company_id)
+            ->with(['positions' => fn ($query) => $query->orderBy('name')])
             ->orderBy('name')
             ->get();
 

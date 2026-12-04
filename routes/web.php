@@ -46,6 +46,8 @@ Route::middleware(['auth'])->group(function (): void {
     Route::get('/departments', [DepartmentController::class, 'index'])->name('departments.index');
     Route::post('/departments', [DepartmentController::class, 'store'])->name('departments.store');
     Route::delete('/departments/{department}', [DepartmentController::class, 'destroy'])->name('departments.destroy');
+    Route::post('/positions', [DepartmentController::class, 'storePosition'])->name('positions.store');
+    Route::delete('/positions/{position}', [DepartmentController::class, 'destroyPosition'])->name('positions.destroy');
 
     Route::get('/attendance', [AttendanceController::class, 'index'])->name('attendance.index');
     Route::post('/attendance/{sessionPublicId}/time-out', [AttendanceController::class, 'fillMissingTimeOut'])->name('attendance.missing-timeout');

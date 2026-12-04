@@ -237,8 +237,8 @@
                 <div class="panel-heading">
                     <div>
                         <p class="editorial-section-label">COMPENSATION</p>
-                        <h2 id="payslips-panel-title">Recent payslips</h2>
-                        <p>Released payslips from approved payroll runs</p>
+                        <h2 id="payslips-panel-title">Latest &amp; current payslips</h2>
+                        <p>Your latest and previous issued payslips</p>
                     </div>
                     <span class="quiet-label">{{ $issuedPayslipsCount }} issued</span>
                 </div>
@@ -249,6 +249,7 @@
                             <div class="emp-list-row" role="listitem">
                                 <div>
                                     <strong>
+                                        {{ $loop->first ? 'Current / Latest · ' : '' }}
                                         {{ \Illuminate\Support\Carbon::parse($payslip->date_from)->format('M j') }}
                                         –
                                         {{ \Illuminate\Support\Carbon::parse($payslip->date_to)->format('M j, Y') }}
@@ -270,7 +271,7 @@
                             <svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M3.5 9h17M7.5 14h4"/></svg>
                         </span>
                         <h3>No issued payslips yet</h3>
-                        <p>PayTrust never displays sample payroll amounts. Your payslips will appear here once Payroll &amp; Finance release a run.</p>
+                        <p>Your current and latest payslips will appear here once Payroll &amp; Finance release a run.</p>
                     </div>
                 @endif
             </section>

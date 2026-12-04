@@ -210,7 +210,7 @@ class DashboardController extends Controller
                 ->where('p.employee_id', $activeEmployee->id)
                 ->whereNotNull('p.issued_at')
                 ->orderByDesc('p.issued_at')
-                ->limit(5)
+                ->limit(2)
                 ->select(
                     'p.public_id',
                     'p.issued_at',

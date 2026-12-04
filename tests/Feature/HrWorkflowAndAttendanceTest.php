@@ -9,6 +9,7 @@ use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -29,14 +30,25 @@ class HrWorkflowAndAttendanceTest extends TestCase
         $department = Department::query()->where('company_id', $companyId)->where('name', 'ENGINEERING')->firstOrFail();
 
         $this->actingAs($hr)
+            ->post(route('positions.store'), [
+                'department_public_id' => $department->public_id,
+                'position_name' => 'backend engineer',
+            ])
+            ->assertRedirect(route('departments.index'));
+
+        $this->assertDatabaseHas('positions', [
+            'department_id' => $department->getKey(),
+            'name' => 'BACKEND ENGINEER',
+        ]);
+
+        $this->actingAs($hr)
             ->post(route('employees.store'), [
                 'account_email' => 'juan.dev@example.test',
-                'account_password' => 'TempPass123456!',
                 'name' => 'Juan Developer',
                 'birthdate' => '1997-04-12',
                 'contact' => '09171239999',
                 'department' => 'ENGINEERING',
-                'position' => 'Backend Engineer',
+                'position' => 'BACKEND ENGINEER',
                 'employment_type' => 'regular',
                 'hire_date' => '2026-12-01',
             ])
@@ -48,6 +60,7 @@ class HrWorkflowAndAttendanceTest extends TestCase
 
         $createdUser = User::query()->findOrFail($employee->user_id);
         $this->assertSame('juan.dev@example.test', $createdUser->email);
+        $this->assertTrue(Hash::check('password123', $createdUser->password));
         $this->assertTrue($createdUser->hasRole('employee'));
         $this->assertTrue($createdUser->must_change_password);
 

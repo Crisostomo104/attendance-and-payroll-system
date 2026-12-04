@@ -5003,6 +5003,57 @@ summary:focus-visible,
     margin-top: 16px;
 }
 
+.required-asterisk {
+    color: #c8372d;
+    font-weight: 700;
+    margin-left: 2px;
+}
+
+.dept-card-row {
+    border-top: 1px solid #f0f2f6;
+    padding: 12px 0;
+}
+
+.dept-card-header {
+    border-top: 0;
+    padding: 0;
+}
+
+.dept-positions-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+.dept-position-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border: 1px solid #e5e8ef;
+    border-radius: 999px;
+    background: #f8f9fc;
+    color: #303b4e;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.dept-position-chip form {
+    display: inline-flex;
+    margin: 0;
+}
+
+.dept-chip-remove {
+    border: 0;
+    background: transparent;
+    color: #9e2941;
+    font-size: 13px;
+    line-height: 1;
+    padding: 0;
+    cursor: pointer;
+}
+
 .att-filter-form {
     display: flex;
     flex-wrap: wrap;

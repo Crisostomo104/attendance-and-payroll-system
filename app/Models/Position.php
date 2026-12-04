@@ -23,6 +23,11 @@ class Position extends Model
         });
     }
 
+    public function getRouteKeyName(): string
+    {
+        return 'public_id';
+    }
+
     public function department(): BelongsTo
     {
         return $this->belongsTo(Department::class);

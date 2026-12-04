@@ -42,10 +42,10 @@
                   data-dashboard-url="{{ route('dashboard') }}"
                   data-success-url="{{ session('url.intended', route('dashboard')) }}">
                 @csrf
-                <label for="email">Work email</label>
+                <label for="email">Work email <span class="required-asterisk" aria-hidden="true">*</span></label>
                 <input class="auth-input" id="email" name="email" type="email" value="{{ old('email') }}" autocomplete="username" required autofocus @error('email') @if ($message !== trans('auth.failed')) aria-invalid="true" @endif @enderror>
 
-                <label for="password">Password</label>
+                <label for="password">Password <span class="required-asterisk" aria-hidden="true">*</span></label>
                 <div class="password-field">
                     <input class="auth-input" id="password" name="password" type="password" autocomplete="current-password" required @error('email') @if ($message === trans('auth.failed')) aria-invalid="true" @endif @enderror @error('password') aria-invalid="true" @enderror>
                     <button class="password-toggle" type="button" aria-controls="password" aria-label="Show password" aria-pressed="false" data-password-toggle data-show-label="Show password" data-hide-label="Hide password" hidden>

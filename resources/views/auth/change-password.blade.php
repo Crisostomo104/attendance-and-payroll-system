@@ -31,7 +31,7 @@
                 @csrf
                 @method('PUT')
 
-                <label for="password">New password</label>
+                <label for="password">New password <span class="required-asterisk" aria-hidden="true">*</span></label>
                 <div class="password-field">
                     <input class="auth-input" id="password" name="password" type="password" autocomplete="new-password" aria-describedby="password-requirements" required @error('password') aria-invalid="true" @enderror>
                     <button class="password-toggle" type="button" aria-controls="password" aria-label="Show new password" aria-pressed="false" data-password-toggle data-show-label="Show new password" data-hide-label="Hide new password" hidden>
@@ -50,7 +50,7 @@
                 </div>
                 <p class="auth-footnote" id="password-requirements">Use at least 14 characters with uppercase and lowercase letters, a number, and a symbol. Do not reuse your temporary password.</p>
 
-                <label for="password_confirmation">Confirm new password</label>
+                <label for="password_confirmation">Confirm new password <span class="required-asterisk" aria-hidden="true">*</span></label>
                 <div class="password-field">
                     <input class="auth-input" id="password_confirmation" name="password_confirmation" type="password" autocomplete="new-password" required>
                     <button class="password-toggle" type="button" aria-controls="password_confirmation" aria-label="Show confirmation password" aria-pressed="false" data-password-toggle data-show-label="Show confirmation password" data-hide-label="Hide confirmation password" hidden>
