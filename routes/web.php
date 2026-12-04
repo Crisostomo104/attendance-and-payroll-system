@@ -23,6 +23,7 @@ Route::view('/terms-of-service', 'legal.terms-of-service')->name('terms-of-servi
 Route::view('/cookie-policy', 'legal.cookie-policy')->name('cookie-policy');
 
 Route::middleware('auth')->group(function () {
+    Route::post('/session/ping', fn () => response()->noContent())->name('session.ping');
     Route::get('/password/change', [PasswordChangeController::class, 'edit'])
         ->name('password.change.edit');
     Route::put('/password/change', [PasswordChangeController::class, 'update'])

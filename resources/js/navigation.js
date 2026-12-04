@@ -96,3 +96,107 @@ if (topbarClockEl || topbarDateEl) {
     updateTopbarTime();
     setInterval(updateTopbarTime, 1000);
 }
+
+const timeoutDialog = document.querySelector('[data-session-timeout-dialog]');
+if (timeoutDialog instanceof HTMLDialogElement) {
+    const totalIdleMs = Number(timeoutDialog.getAttribute('data-idle-ms') || 900000);
+    const warningMs = Number(timeoutDialog.getAttribute('data-warning-ms') || 10000);
+    const pingUrl = timeoutDialog.getAttribute('data-ping-url') || '';
+    const countdownEl = timeoutDialog.querySelector('[data-session-countdown]');
+    const progressEl = timeoutDialog.querySelector('[data-session-progress]');
+    const progressWrapEl = timeoutDialog.querySelector('[data-session-progress-wrap]');
+    const keepBtn = timeoutDialog.querySelector('[data-session-keep]');
+    const logoutBtn = timeoutDialog.querySelector('[data-session-logout]');
+    const logoutForm = document.getElementById('session-auto-logout-form');
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+
+    let idleTimer = null;
+    let countdownInterval = null;
+    let warningOpen = false;
+
+    const triggerLogout = () => {
+        if (countdownInterval) clearInterval(countdownInterval);
+        if (idleTimer) clearTimeout(idleTimer);
+        if (logoutForm instanceof HTMLFormElement) {
+            logoutForm.submit();
+        }
+    };
+
+    const openWarning = () => {
+        if (warningOpen) return;
+        warningOpen = true;
+        const startTime = Date.now();
+
+        if (progressEl instanceof HTMLElement) {
+            progressEl.style.width = '100%';
+        }
+        if (countdownEl) {
+            countdownEl.textContent = String(Math.ceil(warningMs / 1000));
+        }
+
+        if (!timeoutDialog.open) {
+            timeoutDialog.showModal();
+        }
+
+        countdownInterval = setInterval(() => {
+            const elapsed = Date.now() - startTime;
+            const remainingMs = Math.max(warningMs - elapsed, 0);
+            const remainingSec = Math.ceil(remainingMs / 1000);
+            const pct = Math.max((remainingMs / warningMs) * 100, 0);
+
+            if (countdownEl) {
+                countdownEl.textContent = String(remainingSec);
+            }
+            if (progressEl instanceof HTMLElement) {
+                progressEl.style.width = `${pct}%`;
+            }
+            if (progressWrapEl) {
+                progressWrapEl.setAttribute('aria-valuenow', String(remainingSec));
+            }
+
+            if (remainingMs <= 0) {
+                triggerLogout();
+            }
+        }, 50);
+    };
+
+    const resetIdleTimer = () => {
+        if (warningOpen) return;
+        if (idleTimer) clearTimeout(idleTimer);
+        const delayBeforeWarning = Math.max(totalIdleMs - warningMs, 1000);
+        idleTimer = setTimeout(openWarning, delayBeforeWarning);
+    };
+
+    keepBtn?.addEventListener('click', async () => {
+        if (countdownInterval) clearInterval(countdownInterval);
+        warningOpen = false;
+        if (timeoutDialog.open) timeoutDialog.close();
+
+        if (pingUrl) {
+            try {
+                await fetch(pingUrl, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRF-TOKEN': csrfToken,
+                        'Accept': 'application/json',
+                    },
+                });
+            } catch {
+                // Keep local timer reset even on transient error
+            }
+        }
+        resetIdleTimer();
+    });
+
+    logoutBtn?.addEventListener('click', triggerLogout);
+
+    timeoutDialog.addEventListener('cancel', (event) => {
+        event.preventDefault();
+    });
+
+    ['mousemove', 'keydown', 'click', 'scroll', 'touchstart'].forEach((evt) => {
+        document.addEventListener(evt, resetIdleTimer, { passive: true });
+    });
+
+    resetIdleTimer();
+}

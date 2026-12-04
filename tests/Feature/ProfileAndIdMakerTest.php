@@ -131,6 +131,24 @@ class ProfileAndIdMakerTest extends TestCase
         ]);
     }
 
+    public function test_authenticated_workspace_has_inactivity_modal_and_session_ping(): void
+    {
+        $this->seed(RolePermissionSeeder::class);
+        $this->post(route('session.ping'))->assertRedirect(route('login'));
+
+        $user = $this->createUserWithRole('employee', (string) Str::ulid());
+
+        $this->actingAs($user)
+            ->post(route('session.ping'))
+            ->assertNoContent();
+
+        $this->actingAs($user)
+            ->get(route('dashboard'))
+            ->assertOk()
+            ->assertSee('data-session-timeout-dialog', false)
+            ->assertSee('Keep Logged In');
+    }
+
     private function createUserWithRole(string $role, string $companyId): User
     {
         $user = User::factory()->create(['company_id' => $companyId]);

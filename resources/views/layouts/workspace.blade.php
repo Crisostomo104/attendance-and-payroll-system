@@ -3,6 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="theme-color" content="#0F2E3D">
     <meta name="description" content="@yield('meta_description', 'PayTrust workforce workspace')">
     <title>@yield('title', 'Workspace') · PayTrust</title>
@@ -162,5 +163,29 @@
     </div>
 
     @stack('dialogs')
+
+    <dialog
+        class="developer-dialog session-timeout-dialog"
+        id="session-timeout-dialog"
+        aria-labelledby="session-timeout-title"
+        data-session-timeout-dialog
+        data-idle-ms="900000"
+        data-warning-ms="10000"
+        data-ping-url="{{ route('session.ping') }}"
+    >
+        <p class="eyebrow">SECURITY · INACTIVITY TIMEOUT</p>
+        <h2 id="session-timeout-title">Still there?</h2>
+        <p>You have been inactive for 15 minutes. Choose <strong>Keep Logged In</strong> to continue, or you will be signed out automatically in <strong data-session-countdown>10</strong>s.</p>
+        <div class="session-countdown-track" role="progressbar" aria-valuemin="0" aria-valuemax="10" aria-valuenow="10" data-session-progress-wrap>
+            <div class="session-countdown-fill" data-session-progress></div>
+        </div>
+        <div class="session-timeout-actions">
+            <button type="button" class="hr-btn-secondary" data-session-logout>Logout</button>
+            <button type="button" class="hr-btn-primary" data-session-keep>Keep Logged In</button>
+        </div>
+        <form id="session-auto-logout-form" method="POST" action="{{ route('logout') }}" hidden>
+            @csrf
+        </form>
+    </dialog>
 </body>
 </html>
