@@ -155,7 +155,7 @@ class TurnstileVerificationTest extends TestCase
         $this->assertGuest();
     }
 
-    public function test_fortify_login_throttle_runs_before_siteverify_requests(): void
+    public function test_failed_turnstile_verification_does_not_count_as_a_failed_login(): void
     {
         Http::fake([
             self::SITEVERIFY_URL => Http::response([
@@ -164,7 +164,7 @@ class TurnstileVerificationTest extends TestCase
             ]),
         ]);
 
-        for ($attempt = 0; $attempt < 5; $attempt++) {
+        for ($attempt = 0; $attempt < 6; $attempt++) {
             $this->post(route('login'), [
                 'email' => 'person@example.test',
                 'password' => 'wrong-password',
@@ -172,13 +172,7 @@ class TurnstileVerificationTest extends TestCase
             ])->assertSessionHasErrors('turnstile');
         }
 
-        $this->post(route('login'), [
-            'email' => 'person@example.test',
-            'password' => 'wrong-password',
-            'cf-turnstile-response' => 'invalid-token',
-        ])->assertTooManyRequests();
-
-        Http::assertSentCount(5);
+        Http::assertSentCount(6);
         $this->assertGuest();
     }
 

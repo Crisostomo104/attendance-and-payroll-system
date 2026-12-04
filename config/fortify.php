@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\LoginLockoutResponse;
 use App\Http\Middleware\RejectCrLfLoginEmail;
 use App\Http\Middleware\VerifyTurnstileToken;
 use Laravel\Fortify\Features;
@@ -107,21 +108,25 @@ return [
     |
     */
 
-    'middleware' => ['web', RejectCrLfLoginEmail::class, VerifyTurnstileToken::class],
+    'middleware' => [
+        'web',
+        RejectCrLfLoginEmail::class,
+        VerifyTurnstileToken::class,
+        LoginLockoutResponse::class,
+    ],
 
     /*
     |--------------------------------------------------------------------------
     | Rate Limiting
     |--------------------------------------------------------------------------
     |
-    | By default, Fortify will throttle logins to five requests per minute for
-    | every email and IP address combination. However, if you would like to
-    | specify a custom rate limiter to call then you may specify it here.
+    | Failed credentials are limited by Fortify's login pipeline. The custom
+    | limiter uses a three-minute decay and does not count Turnstile failures.
     |
     */
 
     'limiters' => [
-        'login' => 'login',
+        'login' => null,
         'two-factor' => 'two-factor',
     ],
 

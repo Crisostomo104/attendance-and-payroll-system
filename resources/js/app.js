@@ -163,19 +163,60 @@ const loginForm = document.querySelector('[data-auth-login-form]');
 if (loginForm instanceof HTMLFormElement) {
     const submitButton = loginForm.querySelector('[data-auth-login-submit]');
     const passwordInput = loginForm.querySelector('#password');
-    const emailInput = loginForm.querySelector('#email');
     const errorMessage = document.querySelector('[data-auth-login-error]');
     const captchaStatus = loginForm.querySelector('[data-turnstile-status]');
     const turnstileRequired = loginForm.dataset.turnstileRequired === 'true';
     const turnstileConfigured = loginForm.dataset.turnstileConfigured === 'true';
     let isSubmitting = false;
+    let retryAfterSeconds = 0;
+    let countdownInterval = null;
+
+    const updateSubmitButton = () => {
+        if (!(submitButton instanceof HTMLButtonElement) || isSubmitting) {
+            return;
+        }
+
+        if (retryAfterSeconds > 0) {
+            const minutes = Math.floor(retryAfterSeconds / 60);
+            const seconds = String(retryAfterSeconds % 60).padStart(2, '0');
+            submitButton.disabled = true;
+            submitButton.textContent = `Try again in ${minutes}:${seconds}`;
+            return;
+        }
+
+        submitButton.disabled = turnstileRequired && loginForm.dataset.turnstileVerified !== 'true';
+        submitButton.textContent = 'Sign in';
+    };
+
+    const startLoginCooldown = (seconds) => {
+        const duration = Math.ceil(Number(seconds));
+
+        if (!Number.isFinite(duration) || duration <= 0) {
+            return;
+        }
+
+        if (countdownInterval !== null) {
+            window.clearInterval(countdownInterval);
+        }
+
+        const retryAt = Date.now() + duration * 1000;
+        const updateCountdown = () => {
+            retryAfterSeconds = Math.max(0, Math.ceil((retryAt - Date.now()) / 1000));
+            updateSubmitButton();
+
+            if (retryAfterSeconds === 0 && countdownInterval !== null) {
+                window.clearInterval(countdownInterval);
+                countdownInterval = null;
+            }
+        };
+
+        updateCountdown();
+        countdownInterval = window.setInterval(updateCountdown, 250);
+    };
 
     const setCaptchaState = (verified, message) => {
         loginForm.dataset.turnstileVerified = verified ? 'true' : 'false';
-
-        if (submitButton instanceof HTMLButtonElement && turnstileRequired) {
-            submitButton.disabled = !verified;
-        }
+        updateSubmitButton();
 
         if (captchaStatus instanceof HTMLElement && message) {
             captchaStatus.textContent = message;
@@ -189,13 +230,11 @@ if (loginForm instanceof HTMLFormElement) {
         }
     };
 
-    const markCredentialFieldsInvalid = () => {
-        [emailInput, passwordInput].forEach((field) => {
-            if (field instanceof HTMLInputElement) {
-                field.setAttribute('aria-invalid', 'true');
-                shakeElement(field);
-            }
-        });
+    const markPasswordFieldInvalid = () => {
+        if (passwordInput instanceof HTMLInputElement) {
+            passwordInput.setAttribute('aria-invalid', 'true');
+            shakeElement(passwordInput);
+        }
     };
 
     const resetSubmitButton = () => {
@@ -203,9 +242,8 @@ if (loginForm instanceof HTMLFormElement) {
             return;
         }
 
-        submitButton.disabled = turnstileRequired && loginForm.dataset.turnstileVerified !== 'true';
         submitButton.removeAttribute('aria-busy');
-        submitButton.textContent = 'Sign in';
+        updateSubmitButton();
     };
 
     if (turnstileRequired) {
@@ -230,6 +268,8 @@ if (loginForm instanceof HTMLFormElement) {
         };
     }
 
+    startLoginCooldown(loginForm.dataset.loginRetryAfter);
+
     loginForm.addEventListener('input', () => {
         if (errorMessage instanceof HTMLElement) {
             errorMessage.hidden = true;
@@ -240,7 +280,7 @@ if (loginForm instanceof HTMLFormElement) {
     loginForm.addEventListener('submit', async (event) => {
         event.preventDefault();
 
-        if (isSubmitting) {
+        if (isSubmitting || retryAfterSeconds > 0) {
             return;
         }
 
@@ -288,15 +328,19 @@ if (loginForm instanceof HTMLFormElement) {
                 const validationMessages = Object.values(payload?.errors ?? {}).flat();
                 const firstValidationMessage = validationMessages.find((message) => typeof message === 'string');
                 const message = response.status === 429
-                    ? 'Too many sign-in attempts. Please wait a moment and try again.'
+                    ? payload?.message ?? 'Too many sign-in attempts. Please wait a moment and try again.'
                     : response.status >= 500
                         ? 'Sign-in is temporarily unavailable. Please try again shortly.'
                         : firstValidationMessage ?? payload?.message ?? 'We could not sign you in. Check your details and try again.';
 
                 showLoginError(message);
 
-                if (response.status === 422 && payload?.errors?.email) {
-                    markCredentialFieldsInvalid();
+                if (response.status === 422 && response.headers.get('X-Login-Failure') === 'credentials') {
+                    markPasswordFieldInvalid();
+                }
+
+                if (response.status === 429) {
+                    startLoginCooldown(response.headers.get('Retry-After') ?? payload?.retry_after);
                 }
 
                 if (turnstileRequired) {

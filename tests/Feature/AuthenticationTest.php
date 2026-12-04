@@ -88,7 +88,10 @@ class AuthenticationTest extends TestCase
 
         $this->get(route('login'))
             ->assertSee('value="'.$email.'"', false)
-            ->assertDontSee('value="'.$password.'"', false);
+            ->assertDontSee('value="'.$password.'"', false)
+            ->assertSee('id="password" name="password" type="password" autocomplete="current-password" required', false)
+            ->assertSee('aria-invalid="true"', false)
+            ->assertDontSee('id="email" name="email" type="email" value="'.$email.'" autocomplete="username" required autofocus aria-invalid="true"', false);
     }
 
     public function test_json_sign_in_failure_returns_validation_errors_without_redirecting(): void
@@ -100,7 +103,73 @@ class AuthenticationTest extends TestCase
             'password' => 'Incorrect-Password-123',
         ])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors('email');
+            ->assertJsonValidationErrors('email')
+            ->assertHeader('X-Login-Failure', 'credentials');
+    }
+
+    public function test_five_failed_sign_in_attempts_start_a_three_minute_lockout(): void
+    {
+        config(['turnstile.enabled' => false]);
+
+        for ($attempt = 0; $attempt < 4; $attempt++) {
+            $this->postJson(route('login'), [
+                'email' => 'locked@example.test',
+                'password' => 'Incorrect-Password-123',
+            ])->assertUnprocessable();
+        }
+
+        $response = $this->postJson(route('login'), [
+            'email' => 'locked@example.test',
+            'password' => 'Incorrect-Password-123',
+        ])->assertTooManyRequests();
+
+        $retryAfter = (int) $response->json('retry_after');
+        $this->assertGreaterThan(0, $retryAfter);
+        $this->assertLessThanOrEqual(180, $retryAfter);
+        $response->assertHeader('Retry-After', (string) $retryAfter);
+
+        $loginPage = $this->get(route('login'))->assertOk();
+        $this->assertMatchesRegularExpression(
+            '/data-login-retry-after="[1-9][0-9]*"/',
+            $loginPage->getContent(),
+        );
+    }
+
+    public function test_successful_sign_in_clears_failed_attempts(): void
+    {
+        config(['turnstile.enabled' => false]);
+
+        $user = User::factory()->create([
+            'email' => 'reset-limit@example.test',
+            'password' => 'A-Strong-Password-123',
+        ]);
+
+        for ($attempt = 0; $attempt < 4; $attempt++) {
+            $this->postJson(route('login'), [
+                'email' => $user->email,
+                'password' => 'Incorrect-Password-123',
+            ])->assertUnprocessable();
+        }
+
+        $this->postJson(route('login'), [
+            'email' => $user->email,
+            'password' => 'A-Strong-Password-123',
+        ])->assertOk()->assertJson(['two_factor' => false]);
+
+        $this->assertAuthenticatedAs($user);
+        $this->post(route('logout'));
+
+        for ($attempt = 0; $attempt < 4; $attempt++) {
+            $this->postJson(route('login'), [
+                'email' => $user->email,
+                'password' => 'Incorrect-Password-123',
+            ])->assertUnprocessable();
+        }
+
+        $this->postJson(route('login'), [
+            'email' => $user->email,
+            'password' => 'Incorrect-Password-123',
+        ])->assertTooManyRequests();
     }
 
     public function test_successful_sign_in_requires_two_factor_setup_before_dashboard_access(): void
@@ -221,10 +290,31 @@ class AuthenticationTest extends TestCase
             'two_factor_confirmed_at' => now(),
         ]);
 
+        config(['turnstile.enabled' => false]);
+
+        for ($attempt = 0; $attempt < 4; $attempt++) {
+            $this->postJson(route('login'), [
+                'email' => $user->email,
+                'password' => 'Incorrect-Password-123',
+            ])->assertUnprocessable();
+        }
+
         $this->post(route('login'), [
             'email' => $user->email,
             'password' => 'A-Strong-Password-123',
         ])->assertRedirect(route('two-factor.login'));
+
+        for ($attempt = 0; $attempt < 4; $attempt++) {
+            $this->postJson(route('login'), [
+                'email' => $user->email,
+                'password' => 'Incorrect-Password-123',
+            ])->assertUnprocessable();
+        }
+
+        $this->postJson(route('login'), [
+            'email' => $user->email,
+            'password' => 'Incorrect-Password-123',
+        ])->assertTooManyRequests();
 
         $this->get(route('two-factor.login'))
             ->assertOk()

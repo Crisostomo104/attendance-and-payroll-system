@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Auth\ThreeMinuteLoginRateLimiter;
 use App\Models\Employee;
 use App\Models\User;
 use App\Policies\EmployeePolicy;
@@ -13,6 +14,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Laravel\Fortify\Fortify;
+use Laravel\Fortify\LoginRateLimiter as FortifyLoginRateLimiter;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -21,7 +23,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(FortifyLoginRateLimiter::class, ThreeMinuteLoginRateLimiter::class);
     }
 
     /**
@@ -41,17 +43,13 @@ class AppServiceProvider extends ServiceProvider
                 ->where('is_active', true)
                 ->first();
 
-            return $user && Hash::check((string) $request->input('password'), $user->password)
-                ? $user
-                : null;
-        });
+            if (! $user || ! Hash::check((string) $request->input('password'), $user->password)) {
+                return null;
+            }
 
-        RateLimiter::for('login', function (Request $request) {
-            $key = Str::transliterate(
-                Str::lower((string) $request->input('email')).'|'.$request->ip()
-            );
+            app(FortifyLoginRateLimiter::class)->clear($request);
 
-            return Limit::perMinute(5)->by($key);
+            return $user;
         });
 
         RateLimiter::for('two-factor', function (Request $request) {

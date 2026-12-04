@@ -16,6 +16,7 @@
     @php
         $turnstileRequired = config('turnstile.enabled');
         $turnstileConfigured = filled(config('turnstile.site_key')) && filled(config('turnstile.secret_key'));
+        $loginRetryAfter = max(0, (int) session('login_retry_until', 0) - now()->timestamp);
     @endphp
     <main class="auth-shell">
         <section class="auth-panel" aria-labelledby="login-title">
@@ -37,16 +38,17 @@
                   data-auth-login-form
                   data-turnstile-required="{{ $turnstileRequired ? 'true' : 'false' }}"
                   data-turnstile-configured="{{ $turnstileConfigured ? 'true' : 'false' }}"
+                  data-login-retry-after="{{ $loginRetryAfter }}"
                   data-two-factor-url="{{ route('two-factor.login') }}"
                   data-dashboard-url="{{ route('dashboard') }}"
                   data-success-url="{{ session('url.intended', route('dashboard')) }}">
                 @csrf
                 <label for="email">Work email</label>
-                <input class="auth-input" id="email" name="email" type="email" value="{{ old('email') }}" autocomplete="username" required autofocus @error('email') aria-invalid="true" @enderror>
+                <input class="auth-input" id="email" name="email" type="email" value="{{ old('email') }}" autocomplete="username" required autofocus @error('email') @if ($message !== trans('auth.failed')) aria-invalid="true" @endif @enderror>
 
                 <label for="password">Password</label>
                 <div class="password-field">
-                    <input class="auth-input" id="password" name="password" type="password" autocomplete="current-password" required @error('email') aria-invalid="true" @enderror>
+                    <input class="auth-input" id="password" name="password" type="password" autocomplete="current-password" required @error('email') @if ($message === trans('auth.failed')) aria-invalid="true" @endif @enderror @error('password') aria-invalid="true" @enderror>
                     <button class="password-toggle" type="button" aria-controls="password" aria-label="Show password" aria-pressed="false" data-password-toggle data-show-label="Show password" data-hide-label="Hide password" hidden>
                         <svg viewBox="0 0 24 24" aria-hidden="true" data-password-icon="show"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.5"/></svg>
                         <svg viewBox="0 0 24 24" aria-hidden="true" data-password-icon="hide" hidden><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.5"/><path d="m3 3 18 18"/></svg>
