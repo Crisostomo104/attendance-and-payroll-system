@@ -352,12 +352,12 @@ class DashboardController extends Controller
         $recentHrAudit = DB::table('audit_logs')
             ->where('company_id', $companyId)
             ->where(function ($query): void {
-                $query->where('entity_type', 'Employee')
+                $query->where('subject_type', 'Employee')
                     ->orWhere('action', 'like', 'employee.%');
             })
-            ->orderByDesc('created_at')
+            ->orderByDesc('occurred_at')
             ->limit(5)
-            ->select('action', 'entity_type', 'created_at')
+            ->select('action', 'subject_type', 'occurred_at')
             ->get();
 
         return view('dashboards.hr', [

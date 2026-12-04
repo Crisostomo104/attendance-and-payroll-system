@@ -247,9 +247,9 @@
                                 <div class="emp-list-row" role="listitem">
                                     <div>
                                         <strong>{{ ucwords(str_replace(['.', '_'], ' ', $entry->action)) }}</strong>
-                                        <small>{{ \Illuminate\Support\Carbon::parse($entry->created_at)->timezone('Asia/Manila')->format('M j, Y · g:i A') }}</small>
+                                        <small>{{ \Illuminate\Support\Carbon::parse($entry->occurred_at)->timezone('Asia/Manila')->format('M j, Y · g:i A') }}</small>
                                     </div>
-                                    <span class="emp-pill">{{ $entry->entity_type }}</span>
+                                    <span class="emp-pill">{{ $entry->subject_type }}</span>
                                 </div>
                             @endforeach
                         </div>
