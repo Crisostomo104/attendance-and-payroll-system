@@ -44,7 +44,10 @@ class HrWorkflowAndAttendanceTest extends TestCase
         $this->actingAs($hr)
             ->post(route('employees.store'), [
                 'account_email' => 'juan.dev@example.test',
-                'name' => 'Juan Developer',
+                'last_name' => 'SAN PEDRO',
+                'first_name' => 'KALUNGSOD',
+                'middle_name' => 'D',
+                'suffix' => 'SR.',
                 'birthdate' => '1997-04-12',
                 'contact' => '09171239999',
                 'department' => 'ENGINEERING',
@@ -55,6 +58,7 @@ class HrWorkflowAndAttendanceTest extends TestCase
             ->assertRedirect(route('employees.index'));
 
         $employee = Employee::query()->where('company_id', $companyId)->firstOrFail();
+        $this->assertSame('SAN PEDRO, KALUNGSOD D. SR.', $employee->name);
         $this->assertSame('PT-1001', $employee->employee_no);
         $this->assertNotNull($employee->user_id);
 

@@ -99,9 +99,70 @@
                     </div>
                 @endif
 
-                <div class="employee-field">
-                    <label for="name">Full name <span class="required-asterisk" aria-hidden="true">*</span></label>
-                    <input class="auth-input" id="name" name="name" value="{{ old('name', $employee->name) }}" maxlength="255" autocomplete="name" required>
+                <div class="employee-field employee-field-full">
+                    @php
+                        $parsedLast = old('last_name');
+                        $parsedFirst = old('first_name');
+                        $parsedMiddle = old('middle_name');
+                        $parsedSuffix = old('suffix');
+                        $suffixOptions = ['NONE', 'JR.', 'SR.', 'II', 'III', 'IV', 'V'];
+
+                        if ($parsedLast === null && $parsedFirst === null && filled($employee->name)) {
+                            $rawName = trim((string) $employee->name);
+                            if (str_contains($rawName, ',')) {
+                                [$lastPart, $restPart] = array_map('trim', explode(',', $rawName, 2));
+                                $parsedLast = $lastPart;
+                                $tokens = preg_split('/\s+/', $restPart) ?: [];
+                                if ($tokens !== [] && in_array(strtoupper(end($tokens)), $suffixOptions, true)) {
+                                    $parsedSuffix = strtoupper(array_pop($tokens));
+                                }
+                                if (count($tokens) >= 2) {
+                                    $parsedMiddle = rtrim((string) array_pop($tokens), '.');
+                                    $parsedFirst = implode(' ', $tokens);
+                                } else {
+                                    $parsedFirst = implode(' ', $tokens);
+                                }
+                            } else {
+                                $tokens = preg_split('/\s+/', $rawName) ?: [];
+                                if (count($tokens) >= 2) {
+                                    $parsedLast = array_pop($tokens);
+                                    $parsedFirst = implode(' ', $tokens);
+                                } else {
+                                    $parsedFirst = $rawName;
+                                }
+                            }
+                        }
+                    @endphp
+                    <input type="hidden" id="name" name="name" value="{{ old('name', $employee->name) }}">
+
+                    <div class="name-parts-grid">
+                        <div class="employee-field">
+                            <label for="last_name">Last Name <span class="required-asterisk" aria-hidden="true">*</span></label>
+                            <input class="auth-input" id="last_name" name="last_name" value="{{ $parsedLast }}" maxlength="120" autocomplete="family-name" required>
+                        </div>
+                        <div class="employee-field">
+                            <label for="first_name">First Name <span class="required-asterisk" aria-hidden="true">*</span></label>
+                            <input class="auth-input" id="first_name" name="first_name" value="{{ $parsedFirst }}" maxlength="120" autocomplete="given-name" required>
+                        </div>
+                        <div class="employee-field">
+                            <label for="middle_name">Middle Name <span>(optional)</span></label>
+                            <input class="auth-input" id="middle_name" name="middle_name" value="{{ $parsedMiddle }}" maxlength="120" autocomplete="additional-name">
+                        </div>
+                        <div class="employee-field">
+                            <label for="suffix">Suffix <span>(optional)</span></label>
+                            <select class="auth-input" id="suffix" name="suffix">
+                                @foreach ($suffixOptions as $opt)
+                                    <option value="{{ $opt === 'NONE' ? '' : $opt }}" @selected(($parsedSuffix ?? '') === ($opt === 'NONE' ? '' : $opt))>{{ $opt }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="name-preview-block">
+                        <label>Full Name Preview <span>(surname first)</span></label>
+                        <div class="name-preview-box" id="full-name-preview">Complete the first and last name to preview.</div>
+                        <p class="employee-field-hint">A single-letter middle name will include a period, e.g. Dela Cruz, Juan M. Jr.</p>
+                    </div>
                     @error('name') <p class="employee-field-error">{{ $message }}</p> @enderror
                 </div>
 
@@ -253,6 +314,41 @@
 
         deptSelect.addEventListener('change', () => renderPositions(false));
         renderPositions(true);
+    }
+
+    const lastInput = document.getElementById('last_name');
+    const firstInput = document.getElementById('first_name');
+    const middleInput = document.getElementById('middle_name');
+    const suffixSelect = document.getElementById('suffix');
+    const hiddenNameInput = document.getElementById('name');
+    const previewBox = document.getElementById('full-name-preview');
+
+    if (lastInput && firstInput && middleInput && suffixSelect && hiddenNameInput && previewBox) {
+        const updateFullNamePreview = () => {
+            const last = lastInput.value.trim();
+            const first = firstInput.value.trim();
+            const rawMiddle = middleInput.value.trim().replace(/\.+$/, '');
+            const suffix = suffixSelect.value.trim();
+
+            if (!last || !first) {
+                previewBox.textContent = 'Complete the first and last name to preview.';
+                previewBox.classList.add('is-placeholder');
+                hiddenNameInput.value = '';
+                return;
+            }
+
+            const middle = rawMiddle.length === 1 ? `${rawMiddle}.` : rawMiddle;
+            const givenParts = [first, middle, suffix].filter(Boolean).join(' ');
+            const formatted = `${last}, ${givenParts}`;
+
+            previewBox.textContent = formatted;
+            previewBox.classList.remove('is-placeholder');
+            hiddenNameInput.value = formatted;
+        };
+
+        [lastInput, firstInput, middleInput].forEach((el) => el.addEventListener('input', updateFullNamePreview));
+        suffixSelect.addEventListener('change', updateFullNamePreview);
+        updateFullNamePreview();
     }
 })();
 </script>

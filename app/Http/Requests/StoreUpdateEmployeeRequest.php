@@ -20,6 +20,20 @@ class StoreUpdateEmployeeRequest extends FormRequest
             : $this->user()?->can('create', Employee::class) ?? false;
     }
 
+    protected function prepareForValidation(): void
+    {
+        if (blank($this->input('name')) && filled($this->input('last_name')) && filled($this->input('first_name'))) {
+            $last = trim((string) $this->input('last_name'));
+            $first = trim((string) $this->input('first_name'));
+            $rawMiddle = rtrim(trim((string) $this->input('middle_name', '')), '.');
+            $middle = mb_strlen($rawMiddle) === 1 ? "{$rawMiddle}." : $rawMiddle;
+            $suffix = trim((string) $this->input('suffix', ''));
+
+            $given = implode(' ', array_filter([$first, $middle, $suffix], fn (string $v): bool => $v !== ''));
+            $this->merge(['name' => "{$last}, {$given}"]);
+        }
+    }
+
     public function rules(): array
     {
         $employee = $this->route('employee');
