@@ -240,7 +240,11 @@
                 </div>
             </div>
 
-            <div class="pt-footer-wordmark" aria-hidden="true">PAYTRUST</div>
+            <div class="pt-footer-wordmark" aria-hidden="true">
+                <svg viewBox="0 0 1000 132" role="presentation" focusable="false">
+                    <text x="500" y="122" text-anchor="middle" textLength="996" lengthAdjust="spacing">PAYTRUST</text>
+                </svg>
+            </div>
 
             <div class="pt-footer-bottom">
                 <span>© 2026 PayTrust. Made for teams in the Philippines.</span>

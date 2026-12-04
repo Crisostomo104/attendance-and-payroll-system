@@ -4193,16 +4193,21 @@ summary:focus-visible,
 
 .pt-footer-wordmark {
     margin: 44px 0 0;
-    color: #ffffff0e;
-    font-family: Inter, ui-sans-serif, system-ui, sans-serif;
-    font-size: clamp(52px, 14.5vw, 190px);
-    font-weight: 800;
-    letter-spacing: -.025em;
-    line-height: .82;
-    text-align: center;
     user-select: none;
-    white-space: nowrap;
     overflow: hidden;
+}
+
+.pt-footer-wordmark svg {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.pt-footer-wordmark text {
+    fill: #ffffff0e;
+    font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+    font-size: 146px;
+    font-weight: 400;
 }
 
 .pt-footer-bottom {
