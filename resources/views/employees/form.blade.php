@@ -99,6 +99,12 @@
                     </div>
                 @endif
 
+                <div class="employee-field">
+                    <label>Full Name Preview <span>(surname first)</span></label>
+                    <div class="name-preview-box" id="full-name-preview">Complete the first and last name to preview.</div>
+                    <p class="employee-field-hint">A single-letter middle name will include a period, e.g. Dela Cruz, Juan M. Jr.</p>
+                </div>
+
                 <div class="employee-field employee-field-full">
                     @php
                         $parsedLast = old('last_name');
@@ -156,12 +162,6 @@
                                 @endforeach
                             </select>
                         </div>
-                    </div>
-
-                    <div class="name-preview-block">
-                        <label>Full Name Preview <span>(surname first)</span></label>
-                        <div class="name-preview-box" id="full-name-preview">Complete the first and last name to preview.</div>
-                        <p class="employee-field-hint">A single-letter middle name will include a period, e.g. Dela Cruz, Juan M. Jr.</p>
                     </div>
                     @error('name') <p class="employee-field-error">{{ $message }}</p> @enderror
                 </div>

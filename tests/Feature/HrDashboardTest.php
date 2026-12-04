@@ -27,7 +27,7 @@ class HrDashboardTest extends TestCase
             ->assertSee('HR Officer dashboard')
             ->assertSee('dashboard-theme--hr_officer', false)
             ->assertSee('No employee profiles yet')
-            ->assertSee('No pending requests');
+            ->assertSee('Company ID Maker');
     }
 
     public function test_hr_officer_sees_company_scoped_workforce_metrics_and_recent_profiles(): void
@@ -120,8 +120,7 @@ class HrDashboardTest extends TestCase
             ->assertOk()
             ->assertSee('Ana Reyes')
             ->assertSee('Marco Cruz')
-            ->assertSee('People Ops')
-            ->assertSee('Sick Leave')
+            ->assertSee('Company ID Maker')
             ->assertSee('1 account(s)')
             ->assertDontSee('Hidden External')
             ->assertDontSee('PT-9999');

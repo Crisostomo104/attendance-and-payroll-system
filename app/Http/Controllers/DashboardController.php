@@ -318,6 +318,11 @@ class DashboardController extends Controller
             ->where('status', 'pending')
             ->count();
 
+        $pendingIdRequestsCount = DB::table('id_card_requests')
+            ->where('company_id', $companyId)
+            ->where('status', 'pending')
+            ->count();
+
         $departmentsCount = DB::table('departments')
             ->where('company_id', $companyId)
             ->count();
@@ -370,6 +375,7 @@ class DashboardController extends Controller
             'presentTodayCount' => $presentTodayCount,
             'pendingRequestsCount' => $pendingRequestsCount,
             'openCorrectionsCount' => $openCorrectionsCount,
+            'pendingIdRequestsCount' => $pendingIdRequestsCount,
             'departmentsCount' => $departmentsCount,
             'recentEmployees' => $recentEmployees,
             'departmentBreakdown' => $departmentBreakdown,

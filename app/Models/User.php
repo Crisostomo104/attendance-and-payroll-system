@@ -22,9 +22,16 @@ class User extends Authenticatable
      * @var list<string>
      */
     protected $fillable = [
+        'company_id',
         'name',
         'email',
+        'phone',
+        'birthdate',
+        'address',
+        'id_photo_path',
+        'profile_completed_at',
         'password',
+        'is_active',
     ];
 
     /**
@@ -48,6 +55,8 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
+            'birthdate' => 'date',
+            'profile_completed_at' => 'immutable_datetime',
             'is_active' => 'boolean',
             'must_change_password' => 'boolean',
             'password' => 'hashed',
@@ -76,5 +85,18 @@ class User extends Authenticatable
     public function employee(): HasOne
     {
         return $this->hasOne(Employee::class);
+    }
+
+    public function hasIdPhoto(): bool
+    {
+        return filled($this->id_photo_path);
+    }
+
+    public function hasCompleteProfile(): bool
+    {
+        return filled($this->name)
+            && filled($this->phone)
+            && $this->birthdate !== null
+            && $this->hasIdPhoto();
     }
 }

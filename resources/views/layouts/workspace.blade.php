@@ -23,12 +23,13 @@
                     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>
                     <span>Overview</span>
                 </a>
-                @if (auth()->user()->hasRole('employee'))
-                    <a class="nav-link {{ request()->routeIs('employees.self-profile') ? 'is-active' : '' }}" href="{{ route('employees.self-profile') }}" @if (request()->routeIs('employees.self-profile')) aria-current="page" @endif>
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-1.5a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4V21"/><circle cx="12" cy="7.5" r="4"/></svg>
-                        <span>My profile</span>
-                    </a>
-                @endif
+                <a class="nav-link {{ request()->routeIs('employees.self-profile') ? 'is-active' : '' }}" href="{{ route('employees.self-profile') }}" @if (request()->routeIs('employees.self-profile')) aria-current="page" @endif>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-1.5a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4V21"/><circle cx="12" cy="7.5" r="4"/></svg>
+                    <span>My profile</span>
+                    @unless (auth()->user()->hasCompleteProfile())
+                        <small class="nav-badge-warn">SETUP</small>
+                    @endunless
+                </a>
 
                 <p class="nav-label nav-label-spaced">PEOPLE OPERATIONS</p>
                 @can('viewAny', App\Models\Employee::class)
@@ -50,6 +51,10 @@
                     <a class="nav-link {{ request()->routeIs('attendance.*') ? 'is-active' : '' }}" href="{{ route('attendance.index') }}" @if (request()->routeIs('attendance.*')) aria-current="page" @endif>
                         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></svg>
                         <span>Attendance</span>
+                    </a>
+                    <a class="nav-link {{ request()->routeIs('id-maker.*') ? 'is-active' : '' }}" href="{{ route('id-maker.index') }}" @if (request()->routeIs('id-maker.*')) aria-current="page" @endif>
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M6.5 16c.6-1.4 1.6-2 2.5-2s1.9.6 2.5 2M14 10h4M14 13h4"/></svg>
+                        <span>ID Maker</span>
                     </a>
                     <a class="nav-link {{ request()->routeIs('kiosk.*') ? 'is-active' : '' }}" href="{{ route('kiosk.show') }}">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7V4h3M17 4h3v3M4 17v3h3M17 20h3v-3M8 8h3v3H8zM13 8h3v3h-3zM8 13h3v3H8zM13 13h3v3h-3z"/></svg>
@@ -102,9 +107,9 @@
                         @include('partials.nav-menu-toggle', ['menuId' => 'workspace-mobile-navigation'])
                         <nav id="workspace-mobile-navigation" aria-label="Mobile navigation">
                             <a class="nav-link {{ request()->routeIs('dashboard') ? 'is-active' : '' }}" href="{{ route('dashboard') }}" @if (request()->routeIs('dashboard')) aria-current="page" @endif>Overview</a>
-                            @if (auth()->user()->hasRole('employee'))
-                                <a class="nav-link {{ request()->routeIs('employees.self-profile') ? 'is-active' : '' }}" href="{{ route('employees.self-profile') }}" @if (request()->routeIs('employees.self-profile')) aria-current="page" @endif>My profile</a>
-                            @endif
+                            <a class="nav-link {{ request()->routeIs('employees.self-profile') ? 'is-active' : '' }}" href="{{ route('employees.self-profile') }}" @if (request()->routeIs('employees.self-profile')) aria-current="page" @endif>
+                                My profile @unless(auth()->user()->hasCompleteProfile()) <small class="nav-badge-warn">SETUP</small> @endunless
+                            </a>
                             @can('viewAny', App\Models\Employee::class)
                                 <a class="nav-link {{ request()->routeIs('employees.*') ? 'is-active' : '' }}" href="{{ route('employees.index') }}" @if (request()->routeIs('employees.*')) aria-current="page" @endif>Employee directory</a>
                             @else
@@ -113,6 +118,7 @@
                             @can('create', App\Models\Employee::class)
                                 <a class="nav-link {{ request()->routeIs('departments.*') ? 'is-active' : '' }}" href="{{ route('departments.index') }}" @if (request()->routeIs('departments.*')) aria-current="page" @endif>Departments</a>
                                 <a class="nav-link {{ request()->routeIs('attendance.*') ? 'is-active' : '' }}" href="{{ route('attendance.index') }}" @if (request()->routeIs('attendance.*')) aria-current="page" @endif>Attendance</a>
+                                <a class="nav-link {{ request()->routeIs('id-maker.*') ? 'is-active' : '' }}" href="{{ route('id-maker.index') }}" @if (request()->routeIs('id-maker.*')) aria-current="page" @endif>ID Maker</a>
                                 <a class="nav-link {{ request()->routeIs('kiosk.*') ? 'is-active' : '' }}" href="{{ route('kiosk.show') }}">QR Kiosk</a>
                             @else
                                 <span class="nav-link is-disabled" aria-disabled="true">Attendance <small>SOON</small></span>

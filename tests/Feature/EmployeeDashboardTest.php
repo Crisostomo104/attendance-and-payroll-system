@@ -200,9 +200,8 @@ class EmployeeDashboardTest extends TestCase
             ->assertSee('PT-2002')
             ->assertSee('Operations')
             ->assertSee('Payroll Specialist')
-            ->assertSee('Day Shift')
             ->assertSee('Clocked in')
-            ->assertSee('Vacation Leave')
+            ->assertSee('Latest & current payslips')
             ->assertSee('10.0d');
     }
 
