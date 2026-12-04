@@ -15,14 +15,14 @@
 
     <header class="landing-header">
         <div class="landing-container landing-header-inner">
-            <a class="landing-brand" href="{{ route('landing') }}" aria-label="PayTrust home">
+            <a class="landing-brand" href="#how-it-works" aria-label="PayTrust — back to overview">
                 <img src="{{ asset('images/paytrust-logo-horizontal-tagline.svg') }}" alt="PayTrust">
             </a>
 
             <nav class="landing-nav" aria-label="Main navigation">
-                <a href="#overview">Overview</a>
-                <a href="#platform">Platform</a>
-                <a href="#principles">Our approach</a>
+                <a href="#platform">Features</a>
+                <a href="#how-it-works">How it works</a>
+                <a href="#principles">About Us</a>
             </nav>
 
             <div class="landing-header-actions">
@@ -35,9 +35,9 @@
                 <details class="mobile-nav landing-mobile-nav">
                     @include('partials.nav-menu-toggle', ['menuId' => 'landing-mobile-navigation'])
                     <nav id="landing-mobile-navigation" aria-label="Mobile main navigation">
-                        <a href="#overview">Overview</a>
-                        <a href="#platform">Platform</a>
-                        <a href="#principles">Our approach</a>
+                        <a href="#platform">Features</a>
+                        <a href="#how-it-works">How it works</a>
+                        <a href="#principles">About Us</a>
                     </nav>
                 </details>
             </div>
@@ -45,7 +45,7 @@
     </header>
 
     <main id="main-content">
-        <section class="pt-hero" id="overview" aria-labelledby="landing-title">
+        <section class="pt-hero" id="how-it-works" aria-labelledby="landing-title">
             <div class="landing-container">
                 <div class="pt-hero-card">
                     <div class="pt-hero-content">
@@ -122,7 +122,7 @@
     <footer class="landing-footer pt-footer">
         <div class="landing-container pt-footer-grid">
             <div class="pt-footer-brandcol">
-                <a class="landing-footer-brand" href="{{ route('landing') }}">
+                <a class="landing-footer-brand" href="#how-it-works" aria-label="PayTrust — back to overview">
                     <img src="{{ asset('images/paytrust-logo-horizontal-tagline.svg') }}" alt="PayTrust">
                 </a>
                 <p>HRMS and payroll for teams in the Philippines.</p>
