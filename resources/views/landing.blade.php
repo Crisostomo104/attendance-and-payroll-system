@@ -20,24 +20,24 @@
             </a>
 
             <nav class="landing-nav" aria-label="Main navigation">
+                <a href="#overview">Overview</a>
                 <a href="#platform">Platform</a>
                 <a href="#principles">Our approach</a>
-                <a href="#about">About</a>
             </nav>
 
             <div class="landing-header-actions">
                 @auth
-                    <a class="landing-signin" href="{{ route('dashboard') }}">Go to workspace <span aria-hidden="true">↗</span></a>
+                    <a class="pt-btn pt-btn-ghost" href="{{ route('dashboard') }}">Go to workspace <span aria-hidden="true">↗</span></a>
                 @else
-                    <a class="landing-signin" href="{{ route('login') }}">Sign in <span aria-hidden="true">↗</span></a>
+                    <a class="pt-btn pt-btn-ghost" href="{{ route('login') }}">Sign in <span aria-hidden="true">↗</span></a>
                 @endauth
 
                 <details class="mobile-nav landing-mobile-nav">
                     @include('partials.nav-menu-toggle', ['menuId' => 'landing-mobile-navigation'])
                     <nav id="landing-mobile-navigation" aria-label="Mobile main navigation">
+                        <a href="#overview">Overview</a>
                         <a href="#platform">Platform</a>
                         <a href="#principles">Our approach</a>
-                        <a href="#about">About</a>
                     </nav>
                 </details>
             </div>
@@ -45,81 +45,71 @@
     </header>
 
     <main id="main-content">
-        <section class="landing-hero" aria-labelledby="landing-title">
-            <div class="landing-container landing-hero-grid">
-                <div class="landing-hero-copy">
-                    <p class="landing-eyebrow"><span aria-hidden="true"></span> A WORKFORCE PLATFORM FOR FILIPINO TEAMS</p>
-                    <h1 id="landing-title">Better workdays start with <em>people.</em></h1>
-                    <p class="landing-intro">PayTrust is being built to bring the work behind your workforce into one considered space—from employee records and attendance to requests and payroll preparation.</p>
+        <section class="pt-hero" id="overview" aria-labelledby="landing-title">
+            <div class="landing-container">
+                <div class="pt-hero-card">
+                    <div class="pt-hero-content">
+                        <p class="pt-pill"><span aria-hidden="true"></span> HRMS AND PAYROLL FOR THE PHILIPPINES</p>
+                        <h1 id="landing-title">People first.<br><span>Payroll that follows.</span></h1>
+                        <p class="pt-hero-copy">Employee records, attendance, requests and payroll preparation in one workspace built for the way Filipino teams work.</p>
 
-                    <div class="landing-actions">
-                        <a class="landing-primary-link" href="#platform">Explore the platform <span aria-hidden="true">→</span></a>
-                        @auth
-                            <a class="landing-secondary-link" href="{{ route('dashboard') }}">Open your workspace</a>
-                        @else
-                            <a class="landing-secondary-link" href="{{ route('login') }}">Already have access? <strong>Sign in</strong></a>
-                        @endauth
+                        <div class="pt-hero-actions">
+                            <a class="pt-btn pt-btn-primary" href="#platform">Explore the platform <span aria-hidden="true">→</span></a>
+                            @auth
+                                <a class="pt-btn pt-btn-outline" href="{{ route('dashboard') }}">Open your workspace</a>
+                            @else
+                                <a class="pt-btn pt-btn-outline" href="{{ route('login') }}">Already have access? <strong>Sign in</strong></a>
+                            @endauth
+                        </div>
+
+                        <ul class="pt-checks">
+                            <li>Role-based access</li>
+                            <li>Audit-ready records</li>
+                            <li>No sample payroll data</li>
+                        </ul>
                     </div>
                 </div>
+            </div>
+        </section>
 
-                <figure class="landing-photo">
-                    <img src="{{ asset('images/paytrust-team-collaboration.jpg') }}" alt="Colleagues working together around a table in a bright office" fetchpriority="high">
-                    <div class="landing-photo-label"><span class="landing-status-dot"></span> DEVELOPMENT PREVIEW</div>
-                    <figcaption>
-                        <span>PEOPLE &amp; OPERATIONS</span>
-                        <strong>Work made clearer.<br>People kept at the center.</strong>
-                    </figcaption>
+        <section class="pt-split" id="principles" aria-labelledby="principles-title">
+            <div class="landing-container pt-split-grid">
+                <div class="pt-split-copy">
+                    <p class="pt-eyebrow">ABOUT PAYTRUST</p>
+                    <h2 id="principles-title">Made for the way work gets done here.</h2>
+                    <p class="pt-lede">PayTrust brings the people side of a business into one considered space, with clear access and an honest view of what is ready today.</p>
+                    <ul class="pt-bullets">
+                        <li>Employee records with roles and the details organizations rely on.</li>
+                        <li>Attendance and requests designed for clear review and follow-through.</li>
+                        <li>Payroll preparation that waits for verified rules and approvals.</li>
+                    </ul>
+                    <a class="pt-text-link" href="#platform">See what is ready <span aria-hidden="true">→</span></a>
+                </div>
+                <figure class="pt-split-photo">
+                    <img src="{{ asset('images/paytrust-team-collaboration.jpg') }}" alt="Colleagues working together around a table in a bright office" loading="lazy">
                 </figure>
             </div>
         </section>
 
-        <section class="landing-roadmap" aria-label="PayTrust platform roadmap">
-            <div class="landing-container landing-roadmap-grid">
-                <div class="landing-roadmap-intro">
-                    <span>THE PAYTRUST ROADMAP</span>
-                    <strong>Built in careful stages.</strong>
-                </div>
-                <div class="landing-roadmap-item">
-                    <span class="landing-roadmap-number">01</span>
-                    <div><strong>People</strong><span>Employee records</span></div>
-                    <small>Planned</small>
-                </div>
-                <div class="landing-roadmap-item">
-                    <span class="landing-roadmap-number">02</span>
-                    <div><strong>Workflows</strong><span>Time &amp; requests</span></div>
-                    <small>Planned</small>
-                </div>
-                <div class="landing-roadmap-item">
-                    <span class="landing-roadmap-number">03</span>
-                    <div><strong>Payroll</strong><span>Preparation &amp; review</span></div>
-                    <small>Planned</small>
-                </div>
-            </div>
-        </section>
-
-        <section class="landing-platform" id="platform" aria-labelledby="platform-title">
+        <section class="pt-section" id="platform" aria-labelledby="platform-title">
             <div class="landing-container">
-                <div class="landing-section-heading">
-                    <div>
-                        <p class="landing-eyebrow">THE PLATFORM</p>
-                        <h2 id="platform-title">One steady foundation<br>for everyday operations.</h2>
-                    </div>
-                    <p>These workflows are on the roadmap, not yet available in this preview. Each will be introduced with clear controls and an honest view of what is ready.</p>
-                </div>
+                <p class="pt-eyebrow">THE PLATFORM</p>
+                <h2 id="platform-title">One steady foundation for everyday operations.</h2>
+                <p class="pt-lede">These workflows are on the roadmap, not yet available in this preview. Each will arrive with clear controls and an honest view of what is ready.</p>
 
-                <div class="landing-feature-grid">
-                    <article class="landing-feature-card">
-                        <span class="landing-feature-index">01 <span>/ PEOPLE</span></span>
+                <div class="pt-card-grid">
+                    <article class="pt-card">
+                        <span class="pt-card-index">01 / PEOPLE</span>
                         <h3>Employee records</h3>
                         <p>A structured place for team details, roles, and the information organizations rely on.</p>
                     </article>
-                    <article class="landing-feature-card">
-                        <span class="landing-feature-index">02 <span>/ WORKFLOWS</span></span>
+                    <article class="pt-card">
+                        <span class="pt-card-index">02 / WORKFLOWS</span>
                         <h3>Time and requests</h3>
                         <p>Attendance records and employee requests designed for clear review and follow-through.</p>
                     </article>
-                    <article class="landing-feature-card">
-                        <span class="landing-feature-index">03 <span>/ FINANCE</span></span>
+                    <article class="pt-card">
+                        <span class="pt-card-index">03 / FINANCE</span>
                         <h3>Payroll readiness</h3>
                         <p>Preparation that depends on verified statutory inputs, review steps, and approval controls.</p>
                     </article>
@@ -127,51 +117,25 @@
             </div>
         </section>
 
-        <section class="landing-principles" id="principles" aria-labelledby="principles-title">
-            <div class="landing-container landing-principles-grid">
-                <div class="landing-principles-copy">
-                    <p class="landing-eyebrow">OUR APPROACH</p>
-                    <h2 id="principles-title">Trust should be designed in.</h2>
-                    <p>This is a development preview. No live employee or payroll records are connected, and payroll calculations are not available. We will not present sample amounts as real business data.</p>
-                </div>
-                <ol class="landing-principles-list">
-                    <li><span>01</span><div><strong>Protected access</strong><p>Two-step verification is part of the current sign-in foundation.</p></div></li>
-                    <li><span>02</span><div><strong>Clear readiness</strong><p>Planned workflows are labeled instead of presented as finished features.</p></div></li>
-                    <li><span>03</span><div><strong>Payroll with care</strong><p>Calculations remain unavailable until rules and approval controls are verified.</p></div></li>
-                </ol>
-            </div>
-        </section>
-
-        <section class="landing-cta" id="about" aria-labelledby="landing-cta-title">
-            <div class="landing-container landing-cta-inner">
-                <div>
-                    <p class="landing-eyebrow">YOUR WORKSPACE, WHEN READY</p>
-                    <h2 id="landing-cta-title">Already part of PayTrust?</h2>
-                    <p>Sign in to continue to your organization’s workspace.</p>
-                </div>
-                @auth
-                    <a class="landing-cta-link" href="{{ route('dashboard') }}">Go to workspace <span aria-hidden="true">→</span></a>
-                @else
-                    <a class="landing-cta-link" href="{{ route('login') }}">Sign in to your workspace <span aria-hidden="true">→</span></a>
-                @endauth
-            </div>
-        </section>
     </main>
 
-    <footer class="landing-footer">
-        <div class="landing-container landing-footer-inner">
-            <a class="landing-footer-brand" href="{{ route('landing') }}">
-                <img src="{{ asset('images/paytrust-logo-horizontal-tagline.svg') }}" alt="PayTrust">
-            </a>
-            <p>Development preview · No live HR or payroll data connected</p>
-            <div class="landing-footer-meta">
-                <nav class="landing-legal-links" aria-label="Legal">
-                    <a href="{{ route('privacy-policy') }}">Privacy</a>
-                    <a href="{{ route('terms-of-service') }}">Terms</a>
-                    <a href="{{ route('cookie-policy') }}">Cookies</a>
-                </nav>
-                <span>Powered by: <strong>Loadsss</strong></span>
+    <footer class="landing-footer pt-footer">
+        <div class="landing-container pt-footer-grid">
+            <div class="pt-footer-brandcol">
+                <a class="landing-footer-brand" href="{{ route('landing') }}">
+                    <img src="{{ asset('images/paytrust-logo-horizontal-tagline.svg') }}" alt="PayTrust">
+                </a>
+                <p>HRMS and payroll for teams in the Philippines.</p>
             </div>
+        </div>
+        <div class="landing-container pt-footer-bottom">
+            <span>© 2026 PayTrust</span>
+            <nav class="pt-footer-legal" aria-label="Legal">
+                <a href="{{ route('privacy-policy') }}">Privacy</a>
+                <a href="{{ route('terms-of-service') }}">Terms</a>
+                <a href="{{ route('cookie-policy') }}">Cookies</a>
+            </nav>
+            <span>Powered by: <strong>Loadsss</strong></span>
         </div>
     </footer>
     @include('partials.cookie-notice')
