@@ -49,7 +49,6 @@
             <div class="landing-container">
                 <div class="pt-hero-card">
                     <div class="pt-hero-content">
-                        <p class="pt-pill"><span aria-hidden="true"></span> HRMS AND PAYROLL FOR THE PHILIPPINES</p>
                         <h1 id="landing-title">People first.<br><span>Payroll that follows.</span></h1>
                         <p class="pt-hero-copy">Employee records, attendance, requests and payroll preparation in one workspace built for the way Filipino teams work.</p>
 

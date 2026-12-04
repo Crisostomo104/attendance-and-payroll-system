@@ -25,6 +25,7 @@
                 </a>
                 @if (auth()->user()->hasRole('employee'))
                     <a class="nav-link {{ request()->routeIs('employees.self-profile') ? 'is-active' : '' }}" href="{{ route('employees.self-profile') }}" @if (request()->routeIs('employees.self-profile')) aria-current="page" @endif>
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-1.5a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4V21"/><circle cx="12" cy="7.5" r="4"/></svg>
                         <span>My profile</span>
                     </a>
                 @endif
