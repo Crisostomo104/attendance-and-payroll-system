@@ -92,6 +92,31 @@ class ProfileController extends Controller
         return Storage::disk('local')->response($user->id_photo_path);
     }
 
+    public function destroyPhoto(Request $request, AuditLogWriter $auditLogWriter): RedirectResponse
+    {
+        $user = $request->user();
+
+        if ($user->id_photo_path && Storage::disk('local')->exists($user->id_photo_path)) {
+            Storage::disk('local')->delete($user->id_photo_path);
+        }
+
+        $user->id_photo_path = null;
+        $user->profile_completed_at = null;
+        $user->save();
+
+        $auditLogWriter->record(
+            $user,
+            'user.id_photo_removed',
+            $user,
+            null,
+            ['has_id_photo' => false],
+        );
+
+        return redirect()
+            ->route('employees.self-profile')
+            ->with('status', 'ID photo removed. Please upload a new photo to verify your profile.');
+    }
+
     public function requestId(Request $request, AuditLogWriter $auditLogWriter): RedirectResponse
     {
         $user = $request->user();

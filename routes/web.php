@@ -38,6 +38,7 @@ Route::middleware(['auth'])->group(function (): void {
     Route::get('/my-profile', [ProfileController::class, 'show'])->name('employees.self-profile');
     Route::put('/my-profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::get('/my-profile/photo/{user}', [ProfileController::class, 'photo'])->name('profile.photo');
+    Route::delete('/my-profile/photo', [ProfileController::class, 'destroyPhoto'])->name('profile.photo.destroy');
     Route::post('/my-profile/id-request', [ProfileController::class, 'requestId'])->name('profile.id-request');
 
     Route::get('/employees', [EmployeeController::class, 'index'])->name('employees.index');

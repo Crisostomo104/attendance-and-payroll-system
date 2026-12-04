@@ -68,3 +68,31 @@ if (landingHeader instanceof HTMLElement) {
         window.requestAnimationFrame(updateHeaderVisibility);
     }, { passive: true });
 }
+
+const topbarClockEl = document.querySelector('[data-topbar-clock]');
+const topbarDateEl = document.querySelector('[data-topbar-date]');
+if (topbarClockEl || topbarDateEl) {
+    const updateTopbarTime = () => {
+        const now = new Date();
+        if (topbarClockEl) {
+            topbarClockEl.textContent = now.toLocaleTimeString('en-GB', {
+                timeZone: 'Asia/Manila',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: false,
+            });
+        }
+        if (topbarDateEl) {
+            topbarDateEl.textContent = now.toLocaleDateString('en-US', {
+                timeZone: 'Asia/Manila',
+                weekday: 'long',
+                month: 'long',
+                day: 'numeric',
+                year: 'numeric',
+            });
+        }
+    };
+    updateTopbarTime();
+    setInterval(updateTopbarTime, 1000);
+}

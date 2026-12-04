@@ -10,12 +10,26 @@
     <link rel="apple-touch-icon" href="{{ asset('images/paytrust-app-icon-192.png') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js', 'resources/js/navigation.js'])
 </head>
+@php
+    $authUser = auth()->user();
+    $roleLabel = ucwords(str_replace('_', ' ', (string) $authUser->getRoleNames()->first() ?: 'Workspace user'));
+    $initials = collect(preg_split('/\s+/', trim($authUser->name)) ?: [])
+        ->filter()
+        ->take(2)
+        ->map(fn (string $part): string => mb_strtoupper(mb_substr($part, 0, 1)))
+        ->implode('');
+@endphp
 <body class="editorial-dashboard">
     <div class="app-layout">
         <aside class="sidebar" aria-label="Main navigation">
             <a class="brand" href="{{ route('dashboard') }}" aria-label="PayTrust workspace">
                 <img class="brand-logo" src="{{ asset('images/paytrust-logo-horizontal-tagline.svg') }}" alt="">
             </a>
+
+            <div class="sidebar-user-card">
+                <strong>{{ mb_strtoupper($authUser->name) }}</strong>
+                <span>{{ $roleLabel }}</span>
+            </div>
 
             <nav class="primary-nav">
                 <p class="nav-label">WORKSPACE</p>
@@ -94,15 +108,27 @@
                 <a class="mobile-brand" href="{{ route('dashboard') }}" aria-label="PayTrust workspace"><img class="mobile-brand-icon" src="{{ asset('images/paytrust-app-icon.svg') }}" alt=""><strong>PayTrust</strong></a>
                 <div class="breadcrumb"><span>Workspace</span><span aria-hidden="true">/</span><strong>@yield('breadcrumb', 'Overview')</strong></div>
                 <div class="topbar-actions">
-                    <span class="today-label">{{ now('Asia/Manila')->format('D, M j, Y') }}</span>
-                    <span class="topbar-user">{{ auth()->user()->name }}</span>
+                    <div class="topbar-clock-block">
+                        <strong data-topbar-clock>{{ now('Asia/Manila')->format('H:i:s') }}</strong>
+                        <span data-topbar-date>{{ now('Asia/Manila')->format('l, F j, Y') }}</span>
+                    </div>
+                    <a class="icon-button topbar-bell" href="{{ route('employees.self-profile') }}" aria-label="{{ $authUser->hasCompleteProfile() ? 'Notifications' : 'Profile setup required' }}" title="{{ $authUser->hasCompleteProfile() ? 'Account verified' : 'Complete My Profile & upload ID photo' }}">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4"/></svg>
+                        @unless ($authUser->hasCompleteProfile())
+                            <span class="topbar-bell-badge" aria-hidden="true">1</span>
+                        @endunless
+                    </a>
+                    <a class="topbar-avatar-link" href="{{ route('employees.self-profile') }}" title="My profile ({{ $authUser->name }})">
+                        @if ($authUser->hasIdPhoto())
+                            <img class="topbar-avatar-img" src="{{ route('profile.photo', $authUser) }}" alt="{{ $authUser->name }}">
+                        @else
+                            <span class="topbar-avatar-fallback">{{ $initials ?: 'PT' }}</span>
+                        @endif
+                    </a>
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
                         <button class="logout-button" type="submit">Sign out</button>
                     </form>
-                    <button class="icon-button" type="button" aria-label="Notifications are not available yet" disabled>
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4"/></svg>
-                    </button>
                     <details class="mobile-nav">
                         @include('partials.nav-menu-toggle', ['menuId' => 'workspace-mobile-navigation'])
                         <nav id="workspace-mobile-navigation" aria-label="Mobile navigation">

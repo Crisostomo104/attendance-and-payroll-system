@@ -63,16 +63,34 @@
                 @csrf
                 @method('PUT')
 
-                <div class="profile-photo-row">
-                    @if ($user->hasIdPhoto())
-                        <img class="profile-photo-preview" src="{{ route('profile.photo', $user) }}" alt="Uploaded ID photo for {{ $user->name }}">
-                    @else
-                        <div class="profile-photo-placeholder" aria-hidden="true">No photo</div>
-                    @endif
-                    <div class="employee-field" style="flex: 1;">
-                        <label for="id_photo">ID photo @if(! $user->hasIdPhoto())<span class="required-asterisk" aria-hidden="true">*</span>@else<span>Optional to replace</span>@endif</label>
-                        <input class="auth-input" id="id_photo" name="id_photo" type="file" accept="image/png,image/jpeg,image/webp" @if(! $user->hasIdPhoto()) required @endif>
-                        <p class="employee-field-hint">JPG, PNG, or WEBP up to 2 MB. Stored privately and used on your Company ID card.</p>
+                <div class="profile-photo-card">
+                    <div class="profile-photo-avatar-col">
+                        @if ($user->hasIdPhoto())
+                            <img class="profile-photo-circle" id="id-photo-preview-img" src="{{ route('profile.photo', $user) }}" alt="Uploaded ID photo for {{ $user->name }}">
+                            <div class="profile-photo-circle profile-photo-circle-empty" id="id-photo-preview-empty" hidden>No photo</div>
+                        @else
+                            <img class="profile-photo-circle" id="id-photo-preview-img" src="" alt="ID photo preview" hidden>
+                            <div class="profile-photo-circle profile-photo-circle-empty" id="id-photo-preview-empty" aria-hidden="true">No photo</div>
+                        @endif
+
+                        @if ($user->hasIdPhoto())
+                            <button class="profile-photo-remove-link" type="submit" form="remove-id-photo-form">Remove ID photo</button>
+                        @endif
+                    </div>
+
+                    <div class="profile-photo-controls">
+                        <label class="profile-photo-title" for="id_photo">
+                            ID photo @if(! $user->hasIdPhoto())<span class="required-asterisk" aria-hidden="true">*</span>@endif
+                        </label>
+                        <p class="employee-field-hint">Required for Company ID. JPG, PNG, or WebP, up to 2 MB.</p>
+                        <div class="profile-photo-actions">
+                            <label class="photo-upload-button" for="id_photo">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l2-2h6l2 2h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="3.5"/></svg>
+                                <span>{{ $user->hasIdPhoto() ? 'Change photo' : 'Upload photo' }}</span>
+                            </label>
+                            <input class="sr-only" id="id_photo" name="id_photo" type="file" accept="image/png,image/jpeg,image/webp" @if(! $user->hasIdPhoto()) required @endif>
+                            <span class="photo-upload-filename" id="id-photo-filename">No new photo selected</span>
+                        </div>
                     </div>
                 </div>
 
@@ -93,6 +111,43 @@
 
                 <button class="employee-primary-button" type="submit">Save profile &amp; photo</button>
             </form>
+
+            @if ($user->hasIdPhoto())
+                <form id="remove-id-photo-form" method="POST" action="{{ route('profile.photo.destroy') }}" hidden>
+                    @csrf
+                    @method('DELETE')
+                </form>
+            @endif
+
+            <script>
+            (() => {
+                const fileInput = document.getElementById('id_photo');
+                const filenameEl = document.getElementById('id-photo-filename');
+                const previewImg = document.getElementById('id-photo-preview-img');
+                const previewEmpty = document.getElementById('id-photo-preview-empty');
+
+                if (!fileInput) return;
+
+                fileInput.addEventListener('change', () => {
+                    const file = fileInput.files?.[0];
+                    if (!file) {
+                        if (filenameEl) filenameEl.textContent = 'No new photo selected';
+                        return;
+                    }
+                    if (filenameEl) filenameEl.textContent = file.name;
+
+                    if (previewImg && file.type.startsWith('image/')) {
+                        const reader = new FileReader();
+                        reader.onload = (e) => {
+                            previewImg.src = String(e.target?.result || '');
+                            previewImg.hidden = false;
+                            if (previewEmpty) previewEmpty.hidden = true;
+                        };
+                        reader.readAsDataURL(file);
+                    }
+                });
+            })();
+            </script>
         </section>
 
         <div class="emp-column">
