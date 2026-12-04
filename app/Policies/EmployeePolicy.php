@@ -50,14 +50,14 @@ class EmployeePolicy
 
     private function isHr(User $user): bool
     {
-        return $user->hasAnyRole(['hr_officer', 'hr_manager'])
-            && ! $user->hasAnyRole(['finance_approver', 'it_admin', 'system_admin', 'auditor', 'payroll_officer']);
+        return $user->hasRole('hr_officer')
+            && ! $user->hasAnyRole(['finance_approver', 'system_admin']);
     }
 
     private function isFinance(User $user): bool
     {
         return $user->hasRole('finance_approver')
-            && ! $user->hasAnyRole(['hr_officer', 'hr_manager', 'it_admin', 'system_admin', 'auditor', 'payroll_officer']);
+            && ! $user->hasAnyRole(['hr_officer', 'system_admin']);
     }
 
     private function sameCompany(User $user, Employee $employee): bool

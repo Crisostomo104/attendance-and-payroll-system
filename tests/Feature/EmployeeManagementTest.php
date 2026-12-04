@@ -23,7 +23,7 @@ class EmployeeManagementTest extends TestCase
     public function test_hr_can_create_and_update_employee_profiles_with_redacted_audit_values(): void
     {
         $this->seed(RolePermissionSeeder::class);
-        $hr = $this->userWithRole('hr_manager');
+        $hr = $this->userWithRole('hr_officer');
         $input = [
             ...$this->employeeInput(),
             'status' => 'active',
@@ -216,7 +216,7 @@ class EmployeeManagementTest extends TestCase
             'employees.update',
             'employees.activate',
         ]);
-        $systemAdmin->assignRole('hr_manager');
+        $systemAdmin->assignRole('hr_officer');
 
         $this->actingAs($hrA)->post(route('employees.store'), $this->employeeInput())->assertRedirect();
 

@@ -197,36 +197,21 @@ class AuthenticationTest extends TestCase
 
         $roles = [
             'employee',
-            'supervisor',
             'hr_officer',
-            'payroll_officer',
             'finance_approver',
-            'it_admin',
-            'auditor',
             'system_admin',
-            'hr_manager',
         ];
         $dashboardTitles = [
             'employee' => 'Employee dashboard',
-            'supervisor' => 'Supervisor dashboard',
             'hr_officer' => 'HR Officer dashboard',
-            'payroll_officer' => 'Payroll Officer dashboard',
-            'finance_approver' => 'Finance Approver dashboard',
-            'it_admin' => 'IT Admin dashboard',
-            'auditor' => 'Auditor dashboard',
+            'finance_approver' => 'Finance & Payroll dashboard',
             'system_admin' => 'System Admin dashboard',
-            'hr_manager' => 'HR Manager dashboard',
         ];
         $dashboardThemes = [
             'employee' => 'employee',
-            'supervisor' => 'supervisor',
             'hr_officer' => 'hr_officer',
-            'payroll_officer' => 'payroll_officer',
             'finance_approver' => 'finance_approver',
-            'it_admin' => 'it_admin',
-            'auditor' => 'auditor',
             'system_admin' => 'system_admin',
-            'hr_manager' => 'hr_manager',
         ];
 
         foreach ($roles as $role) {
@@ -252,7 +237,7 @@ class AuthenticationTest extends TestCase
                 ->assertSee($dashboardTitles[$role])
                 ->assertSee("dashboard-theme--{$dashboardThemes[$role]}", false);
 
-            if (in_array($role, ['hr_officer', 'hr_manager', 'finance_approver'], true)) {
+            if (in_array($role, ['hr_officer', 'finance_approver'], true)) {
                 $this->get(route('employees.index'))->assertOk();
             } else {
                 $this->get(route('employees.index'))->assertForbidden();

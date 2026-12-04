@@ -155,7 +155,7 @@ class PasswordChangeTest extends TestCase
             ->assertExitCode(0);
 
         $this->assertSame(2, User::role('employee')->count());
-        $this->assertSame(1, User::role('hr_manager')->count());
+        $this->assertSame(1, User::role('hr_officer')->count());
         $this->assertSame(3, User::where('must_change_password', true)->count());
         $this->assertTrue(Hash::check('Temporary-Demo-Password-123!', User::where('email', 'employee1@gmail.com')->firstOrFail()->password));
     }

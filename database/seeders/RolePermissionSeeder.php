@@ -25,14 +25,9 @@ class RolePermissionSeeder extends Seeder
 
         $roles = collect([
             'employee',
-            'supervisor',
             'hr_officer',
-            'payroll_officer',
             'finance_approver',
-            'it_admin',
-            'auditor',
             'system_admin',
-            'hr_manager',
         ])->mapWithKeys(fn (string $name) => [$name => Role::findOrCreate($name, 'web')]);
 
         $employeePermissions = $permissions->only([
@@ -62,15 +57,13 @@ class RolePermissionSeeder extends Seeder
         $auditPermissions = $permissions->only('audit_logs.view', 'audit_logs.verify')->values();
 
         $roles['hr_officer']->givePermissionTo($hrPermissions);
-        $roles['hr_manager']->givePermissionTo($hrPermissions);
         $roles['finance_approver']->givePermissionTo($financePermissions);
-        $roles['auditor']->givePermissionTo($auditPermissions);
+        $roles['system_admin']->givePermissionTo($auditPermissions);
 
         $roles['hr_officer']->revokePermissionTo($employeePermissions->except($hrPermissionNames)->values());
-        $roles['hr_manager']->revokePermissionTo($employeePermissions->except($hrPermissionNames)->values());
         $roles['finance_approver']->revokePermissionTo($employeePermissions->except(['employees.activate'])->values());
 
-        foreach (['employee', 'supervisor', 'payroll_officer', 'it_admin', 'auditor', 'system_admin'] as $roleName) {
+        foreach (['employee', 'system_admin'] as $roleName) {
             $roles[$roleName]->revokePermissionTo($employeePermissions->values());
         }
     }

@@ -33,7 +33,7 @@ class CreateDemoAccounts extends Command
         $accounts = [
             ['name' => 'Employee 1', 'email' => 'employee1@gmail.com', 'role' => 'employee'],
             ['name' => 'Employee 2', 'email' => 'employee2@gmail.com', 'role' => 'employee'],
-            ['name' => 'HR Manager', 'email' => 'hr1@gmail.com', 'role' => 'hr_manager'],
+            ['name' => 'HR Officer', 'email' => 'hr1@gmail.com', 'role' => 'hr_officer'],
         ];
 
         if (User::query()->whereIn('email', array_column($accounts, 'email'))->exists()) {
