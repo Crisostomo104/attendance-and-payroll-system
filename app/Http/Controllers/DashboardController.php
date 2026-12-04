@@ -20,6 +20,10 @@ class DashboardController extends Controller
             return $this->employeeDashboard($user);
         }
 
+        if ($role === 'hr_officer') {
+            return $this->hrDashboard($user);
+        }
+
         $canViewEmployees = $user->can('viewAll', Employee::class);
         $canReviewActivations = $user->can('viewAny', Employee::class);
 
@@ -39,19 +43,6 @@ class DashboardController extends Controller
             : null;
 
         $dashboardProfiles = [
-            'hr_officer' => [
-                'eyebrow' => 'PEOPLE OPERATIONS',
-                'title' => 'HR Officer dashboard',
-                'description' => 'Manage employee records, onboarding, and profile activation progress.',
-                'noticeTitle' => 'Employee profile tools are available',
-                'notice' => 'The employee directory and profile management are available. Finance separately activates new employee profiles.',
-                'cards' => [
-                    ['label' => 'Employee directory', 'value' => 'Available', 'caption' => 'Browse and manage employee profiles', 'tone' => 'icon-brand', 'isText' => true],
-                    ['label' => 'Active employees', 'value' => $activeEmployeesCount ?? '—', 'caption' => $activeEmployeesCount === null ? 'Not available to this role' : 'Active employee profiles', 'tone' => 'icon-green', 'isText' => false],
-                    ['label' => 'Awaiting activation', 'value' => $pendingEmployeeActivationsCount ?? '—', 'caption' => $pendingEmployeeActivationsCount === null ? 'Not available to this role' : 'Profiles awaiting Finance', 'tone' => 'icon-amber', 'isText' => false],
-                    ['label' => 'Attendance and payroll', 'value' => 'Coming soon', 'caption' => 'These modules are in development', 'tone' => 'icon-blue', 'isText' => true],
-                ],
-            ],
             'finance_approver' => [
                 'eyebrow' => 'FINANCE AND PAYROLL',
                 'title' => 'Finance & Payroll dashboard',
@@ -95,7 +86,6 @@ class DashboardController extends Controller
         ];
 
         $dashboardThemes = [
-            'hr_officer' => 'hr_officer',
             'finance_approver' => 'finance_approver',
             'system_admin' => 'system_admin',
         ];
@@ -280,6 +270,111 @@ class DashboardController extends Controller
             'issuedPayslipsCount' => $issuedPayslipsCount,
             'recentPayslips' => $recentPayslips,
             'upcomingHolidays' => $upcomingHolidays,
+        ]);
+    }
+
+    private function hrDashboard(User $user): View
+    {
+        $nowManila = now('Asia/Manila');
+        $today = $nowManila->toDateString();
+        $companyId = $user->company_id;
+
+        $activeEmployeesCount = Employee::query()
+            ->where('company_id', $companyId)
+            ->where('status', 'active')
+            ->count();
+
+        $pendingEmployeesCount = Employee::query()
+            ->where('company_id', $companyId)
+            ->where('status', 'pending')
+            ->count();
+
+        $totalEmployeesCount = Employee::query()
+            ->where('company_id', $companyId)
+            ->count();
+
+        $unlinkedEmployeeUsersCount = User::query()
+            ->where('company_id', $companyId)
+            ->where('is_active', true)
+            ->whereHas('roles', fn ($query) => $query
+                ->where('name', 'employee')
+                ->where('guard_name', 'web'))
+            ->whereDoesntHave('employee')
+            ->count();
+
+        $presentTodayCount = DB::table('attendance_sessions')
+            ->where('company_id', $companyId)
+            ->where('work_date', $today)
+            ->distinct('employee_id')
+            ->count('employee_id');
+
+        $pendingRequestsCount = DB::table('requests')
+            ->where('company_id', $companyId)
+            ->where('status', 'pending')
+            ->count();
+
+        $openCorrectionsCount = DB::table('attendance_corrections')
+            ->where('company_id', $companyId)
+            ->where('status', 'pending')
+            ->count();
+
+        $departmentsCount = DB::table('departments')
+            ->where('company_id', $companyId)
+            ->count();
+
+        $recentEmployees = Employee::query()
+            ->with(['department', 'position'])
+            ->where('company_id', $companyId)
+            ->latest('created_at')
+            ->limit(6)
+            ->get();
+
+        $departmentBreakdown = DB::table('departments as d')
+            ->leftJoin('employees as e', function ($join): void {
+                $join->on('e.department_id', '=', 'd.id')
+                    ->on('e.company_id', '=', 'd.company_id');
+            })
+            ->where('d.company_id', $companyId)
+            ->groupBy('d.id', 'd.name')
+            ->orderBy('d.name')
+            ->selectRaw("d.name, COUNT(CASE WHEN e.status = 'active' THEN 1 END) as active_count, COUNT(CASE WHEN e.status = 'pending' THEN 1 END) as pending_count")
+            ->get();
+
+        $pendingRequests = DB::table('requests as r')
+            ->join('employees as e', 'e.id', '=', 'r.employee_id')
+            ->where('r.company_id', $companyId)
+            ->where('r.status', 'pending')
+            ->orderByDesc('r.created_at')
+            ->limit(5)
+            ->select('r.type', 'r.date_from', 'r.date_to', 'r.hours', 'r.status', 'e.name as employee_name', 'e.employee_no')
+            ->get();
+
+        $recentHrAudit = DB::table('audit_logs')
+            ->where('company_id', $companyId)
+            ->where(function ($query): void {
+                $query->where('entity_type', 'Employee')
+                    ->orWhere('action', 'like', 'employee.%');
+            })
+            ->orderByDesc('created_at')
+            ->limit(5)
+            ->select('action', 'entity_type', 'created_at')
+            ->get();
+
+        return view('dashboards.hr', [
+            'user' => $user,
+            'today' => $nowManila,
+            'activeEmployeesCount' => $activeEmployeesCount,
+            'pendingEmployeesCount' => $pendingEmployeesCount,
+            'totalEmployeesCount' => $totalEmployeesCount,
+            'unlinkedEmployeeUsersCount' => $unlinkedEmployeeUsersCount,
+            'presentTodayCount' => $presentTodayCount,
+            'pendingRequestsCount' => $pendingRequestsCount,
+            'openCorrectionsCount' => $openCorrectionsCount,
+            'departmentsCount' => $departmentsCount,
+            'recentEmployees' => $recentEmployees,
+            'departmentBreakdown' => $departmentBreakdown,
+            'pendingRequests' => $pendingRequests,
+            'recentHrAudit' => $recentHrAudit,
         ]);
     }
 }
