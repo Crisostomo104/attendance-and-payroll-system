@@ -12,7 +12,7 @@ class PasswordChangeTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_temporary_password_blocks_workspace_and_two_factor_routes_until_changed(): void
+    public function test_temporary_password_blocks_workspace_routes_until_changed(): void
     {
         $user = User::factory()->create(['must_change_password' => true]);
 
@@ -21,7 +21,7 @@ class PasswordChangeTest extends TestCase
             ->assertRedirect(route('password.change.edit'));
 
         $this->actingAs($user)
-            ->get(route('security.two-factor.setup'))
+            ->get(route('employees.index'))
             ->assertRedirect(route('password.change.edit'));
 
         $this->actingAs($user)
@@ -88,7 +88,7 @@ class PasswordChangeTest extends TestCase
         $this->assertTrue($user->fresh()->must_change_password);
     }
 
-    public function test_successful_password_change_clears_the_requirement_before_two_factor_setup(): void
+    public function test_successful_password_change_clears_the_requirement_and_allows_dashboard_access(): void
     {
         $user = User::factory()->create([
             'password' => 'Temporary-Pass-123!',
@@ -108,7 +108,7 @@ class PasswordChangeTest extends TestCase
 
         $this->actingAs($user)
             ->get(route('dashboard'))
-            ->assertRedirect(route('security.two-factor.setup'));
+            ->assertOk();
     }
 
     public function test_temporary_account_can_sign_out_without_changing_password(): void

@@ -40,6 +40,6 @@ class PasswordChangeController extends Controller
 
         return redirect()
             ->route('dashboard')
-            ->with('status', 'Password updated. Complete two-step verification to continue.');
+            ->with('status', 'Password updated. You can now access your workspace.');
     }
 }

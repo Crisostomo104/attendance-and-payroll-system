@@ -77,7 +77,7 @@ class CreateSystemAdmin extends Command
             $user->assignRole($role);
         });
 
-        $this->info('System administrator created. Change the temporary password and complete two-factor setup before using the workspace.');
+        $this->info('System administrator created. Change the temporary password before using the workspace.');
 
         return self::SUCCESS;
     }

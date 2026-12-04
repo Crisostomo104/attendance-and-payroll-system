@@ -360,11 +360,7 @@ class EmployeeManagementTest extends TestCase
 
     private function userWithRole(string $role, ?string $companyId = null): User
     {
-        $user = User::factory()->create([
-            'two_factor_secret' => encrypt('JBSWY3DPEHPK3PXP'),
-            'two_factor_recovery_codes' => encrypt('[]'),
-            'two_factor_confirmed_at' => now(),
-        ]);
+        $user = User::factory()->create();
 
         $user->forceFill(['company_id' => $companyId])->save();
         $user->assignRole($role);

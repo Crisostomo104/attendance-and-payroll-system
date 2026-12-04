@@ -172,7 +172,7 @@ class AuthenticationTest extends TestCase
         ])->assertTooManyRequests();
     }
 
-    public function test_successful_sign_in_requires_two_factor_setup_before_dashboard_access(): void
+    public function test_successful_sign_in_grants_direct_dashboard_access(): void
     {
         $user = User::factory()->create([
             'email' => 'new.admin@example.test',
@@ -187,10 +187,7 @@ class AuthenticationTest extends TestCase
         $this->assertAuthenticatedAs($user);
 
         $this->get(route('dashboard'))
-            ->assertRedirect(route('security.two-factor.setup'));
-
-        $this->get(route('security.two-factor.setup'))
-            ->assertRedirect(route('password.confirm'));
+            ->assertOk();
     }
 
     public function test_each_supported_role_can_sign_in_with_its_own_account(): void
@@ -250,13 +247,6 @@ class AuthenticationTest extends TestCase
 
             $this->assertAuthenticatedAs($user);
 
-            $user->forceFill([
-                'two_factor_secret' => encrypt('JBSWY3DPEHPK3PXP'),
-                'two_factor_recovery_codes' => encrypt('[]'),
-                'two_factor_confirmed_at' => now(),
-            ])->save();
-            $this->actingAs($user->fresh());
-
             $this->get(route('dashboard'))
                 ->assertOk()
                 ->assertSee($dashboardTitles[$role])
@@ -280,81 +270,9 @@ class AuthenticationTest extends TestCase
         }
     }
 
-    public function test_two_factor_enabled_accounts_are_challenged_before_sign_in(): void
+    public function test_dashboard_is_available_for_authenticated_users_without_two_factor_setup(): void
     {
-        $user = User::factory()->create([
-            'email' => 'secure.admin@example.test',
-            'password' => 'A-Strong-Password-123',
-            'two_factor_secret' => encrypt('JBSWY3DPEHPK3PXP'),
-            'two_factor_recovery_codes' => encrypt('[]'),
-            'two_factor_confirmed_at' => now(),
-        ]);
-
-        config(['turnstile.enabled' => false]);
-
-        for ($attempt = 0; $attempt < 4; $attempt++) {
-            $this->postJson(route('login'), [
-                'email' => $user->email,
-                'password' => 'Incorrect-Password-123',
-            ])->assertUnprocessable();
-        }
-
-        $this->post(route('login'), [
-            'email' => $user->email,
-            'password' => 'A-Strong-Password-123',
-        ])->assertRedirect(route('two-factor.login'));
-
-        for ($attempt = 0; $attempt < 4; $attempt++) {
-            $this->postJson(route('login'), [
-                'email' => $user->email,
-                'password' => 'Incorrect-Password-123',
-            ])->assertUnprocessable();
-        }
-
-        $this->postJson(route('login'), [
-            'email' => $user->email,
-            'password' => 'Incorrect-Password-123',
-        ])->assertTooManyRequests();
-
-        $this->get(route('two-factor.login'))
-            ->assertOk()
-            ->assertSee('Verify it’s you')
-            ->assertSee('paytrust-logo-horizontal-tagline.svg');
-
-        $this->assertGuest();
-    }
-
-    public function test_two_factor_setup_secrets_require_recent_password_confirmation(): void
-    {
-        $user = User::factory()->create([
-            'two_factor_secret' => encrypt('JBSWY3DPEHPK3PXP'),
-            'two_factor_recovery_codes' => encrypt('[]'),
-            'two_factor_confirmed_at' => now(),
-        ]);
-
-        $this->actingAs($user)
-            ->get(route('two-factor.secret-key'))
-            ->assertRedirect(route('password.confirm'));
-    }
-
-    public function test_unconfigured_authenticated_users_see_the_two_factor_setup_flow(): void
-    {
-        $this->actingAs(User::factory()->create())
-            ->withSession(['auth.password_confirmed_at' => time()])
-            ->get(route('security.two-factor.setup'))
-            ->assertOk()
-            ->assertSee('Set up two-step verification')
-            ->assertSee('Start secure setup')
-            ->assertSee('paytrust-logo-horizontal-tagline.svg');
-    }
-
-    public function test_dashboard_is_available_only_after_two_factor_is_confirmed(): void
-    {
-        $user = User::factory()->create([
-            'two_factor_secret' => encrypt('JBSWY3DPEHPK3PXP'),
-            'two_factor_recovery_codes' => encrypt('[]'),
-            'two_factor_confirmed_at' => now(),
-        ]);
+        $user = User::factory()->create();
 
         $this->actingAs($user)
             ->get(route('dashboard'))

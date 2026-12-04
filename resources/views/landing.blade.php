@@ -166,7 +166,7 @@
                     <details class="pt-faq-item">
                         <summary>Who can see employee information?<span class="pt-faq-icon" aria-hidden="true"></span></summary>
                         <div class="pt-faq-answer">
-                            <p>Access follows assigned roles and company scope. Two-step verification is required before anyone opens the workspace.</p>
+                            <p>Access follows assigned roles and company scope. Password-protected sign-in is required before anyone opens the workspace.</p>
                         </div>
                     </details>
                     <details class="pt-faq-item">
@@ -197,7 +197,7 @@
                     <p>Employee records, attendance, requests and payroll for teams in the Philippines.</p>
                     <ul class="pt-footer-pills" aria-label="Platform highlights">
                         <li>Role-based access</li>
-                        <li>2FA protected</li>
+                        <li>Password protected</li>
                         <li>Audit-ready</li>
                     </ul>
                 </div>

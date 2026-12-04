@@ -2,7 +2,6 @@
 
 use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\PasswordChangeController;
-use App\Http\Middleware\EnsureTwoFactorConfirmed;
 use App\Models\Employee;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -13,10 +12,6 @@ Route::get('/health', function () {
         'service' => 'hrms-payroll',
     ]);
 });
-
-Route::middleware(['auth', 'password.confirm'])->get('/security/two-factor-setup', function () {
-    return view('auth.two-factor-setup');
-})->name('security.two-factor.setup');
 
 Route::view('/privacy-policy', 'legal.privacy-policy')->name('privacy-policy');
 Route::view('/terms-of-service', 'legal.terms-of-service')->name('terms-of-service');
@@ -32,7 +27,7 @@ Route::middleware('auth')->group(function () {
 
 Route::view('/', 'landing')->name('landing');
 
-Route::middleware(['auth', EnsureTwoFactorConfirmed::class])->get('/dashboard', function (Request $request) {
+Route::middleware(['auth'])->get('/dashboard', function (Request $request) {
     $user = $request->user();
     $role = $user->getRoleNames()->first();
     $canViewEmployees = $user->can('viewAll', Employee::class);
@@ -127,9 +122,9 @@ Route::middleware(['auth', EnsureTwoFactorConfirmed::class])->get('/dashboard', 
             'title' => 'IT Admin dashboard',
             'description' => 'A role-focused view for account protection and system administration.',
             'noticeTitle' => 'Administrative tools are in development',
-            'notice' => 'Two-step verification is required for workspace access. User management, system settings, and access review tools are not available yet.',
+            'notice' => 'Password and role-based controls gate workspace access. User management, system settings, and access review tools are not available yet.',
             'cards' => [
-                ['label' => 'Account protection', 'value' => '2FA required', 'caption' => 'Two-step verification gates workspace access', 'tone' => 'icon-green', 'isText' => true],
+                ['label' => 'Account protection', 'value' => 'Password required', 'caption' => 'Role-based sign-in gates workspace access', 'tone' => 'icon-green', 'isText' => true],
                 ['label' => 'User management', 'value' => 'Coming soon', 'caption' => 'Account administration is not available yet', 'tone' => 'icon-brand', 'isText' => true],
                 ['label' => 'Access review', 'value' => 'Coming soon', 'caption' => 'Access review tools are in development', 'tone' => 'icon-blue', 'isText' => true],
                 ['label' => 'System settings', 'value' => 'Coming soon', 'caption' => 'System configuration is not available yet', 'tone' => 'icon-amber', 'isText' => true],
@@ -153,11 +148,11 @@ Route::middleware(['auth', EnsureTwoFactorConfirmed::class])->get('/dashboard', 
             'title' => 'System Admin dashboard',
             'description' => 'A role-focused view for platform setup, access, and operational status.',
             'noticeTitle' => 'System administration is in progress',
-            'notice' => 'Role definitions and two-step verification are in place. User administration and system configuration screens are not available yet.',
+            'notice' => 'Role definitions and password controls are in place. User administration and system configuration screens are not available yet.',
             'cards' => [
                 ['label' => 'Role access', 'value' => 'Configured', 'caption' => 'Role-based access controls are enabled', 'tone' => 'icon-brand', 'isText' => true],
                 ['label' => 'User administration', 'value' => 'Coming soon', 'caption' => 'User management screens are not available', 'tone' => 'icon-blue', 'isText' => true],
-                ['label' => 'Security setup', 'value' => '2FA required', 'caption' => 'Two-step verification gates workspace access', 'tone' => 'icon-green', 'isText' => true],
+                ['label' => 'Security setup', 'value' => 'Configured', 'caption' => 'Password and role controls gate workspace access', 'tone' => 'icon-green', 'isText' => true],
                 ['label' => 'System configuration', 'value' => 'In progress', 'caption' => 'Administrative settings are in development', 'tone' => 'icon-amber', 'isText' => true],
             ],
         ],
@@ -206,7 +201,7 @@ Route::middleware(['auth', EnsureTwoFactorConfirmed::class])->get('/dashboard', 
     return view('dashboard', compact('dashboard', 'activeEmployeesCount', 'pendingEmployeeActivationsCount'));
 })->name('dashboard');
 
-Route::middleware(['auth', EnsureTwoFactorConfirmed::class])->group(function (): void {
+Route::middleware(['auth'])->group(function (): void {
     Route::get('/my-profile', [EmployeeController::class, 'ownProfile'])->name('employees.self-profile');
     Route::get('/employees', [EmployeeController::class, 'index'])->name('employees.index');
     Route::get('/employees/create', [EmployeeController::class, 'create'])->name('employees.create');

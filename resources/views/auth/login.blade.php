@@ -39,7 +39,6 @@
                   data-turnstile-required="{{ $turnstileRequired ? 'true' : 'false' }}"
                   data-turnstile-configured="{{ $turnstileConfigured ? 'true' : 'false' }}"
                   data-login-retry-after="{{ $loginRetryAfter }}"
-                  data-two-factor-url="{{ route('two-factor.login') }}"
                   data-dashboard-url="{{ route('dashboard') }}"
                   data-success-url="{{ session('url.intended', route('dashboard')) }}">
                 @csrf

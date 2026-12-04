@@ -6,11 +6,9 @@ use App\Auth\ThreeMinuteLoginRateLimiter;
 use App\Models\Employee;
 use App\Models\User;
 use App\Policies\EmployeePolicy;
-use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Laravel\Fortify\Fortify;
@@ -35,7 +33,6 @@ class AppServiceProvider extends ServiceProvider
 
         Fortify::loginView(fn () => view('auth.login'));
         Fortify::confirmPasswordView(fn () => view('auth.confirm-password'));
-        Fortify::twoFactorChallengeView(fn () => view('auth.two-factor-challenge'));
 
         Fortify::authenticateUsing(function (Request $request) {
             $user = User::query()
@@ -50,12 +47,6 @@ class AppServiceProvider extends ServiceProvider
             app(FortifyLoginRateLimiter::class)->clear($request);
 
             return $user;
-        });
-
-        RateLimiter::for('two-factor', function (Request $request) {
-            return Limit::perMinute(5)->by(
-                $request->session()->get('login.id').'|'.$request->ip()
-            );
         });
     }
 }
