@@ -146,7 +146,7 @@
         <section class="pt-faq" id="faq" aria-labelledby="faq-title">
             <div class="landing-container pt-faq-grid">
                 <div>
-                    <p class="pt-eyebrow">FAQ</p>
+                    <p class="pt-eyebrow">Frequently Ask Questions</p>
                     <h2 id="faq-title">Questions teams ask.</h2>
                     <p class="pt-lede">Straight answers about what PayTrust is today, and what is still being built.</p>
                 </div>
