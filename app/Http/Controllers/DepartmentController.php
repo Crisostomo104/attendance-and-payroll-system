@@ -7,6 +7,7 @@ use App\Models\Employee;
 use App\Services\AuditLogWriter;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -31,6 +32,9 @@ class DepartmentController extends Controller
 
         $actor = $request->user();
         $companyScope = $actor->company_id ?? '__unassigned_company__';
+        $request->merge([
+            'name' => Str::upper(trim((string) $request->input('name'))),
+        ]);
 
         $validated = $request->validate([
             'name' => [
@@ -43,7 +47,7 @@ class DepartmentController extends Controller
 
         $department = Department::query()->create([
             'company_id' => $actor->company_id,
-            'name' => trim($validated['name']),
+            'name' => Str::upper(trim($validated['name'])),
         ]);
 
         $auditLogWriter->record(

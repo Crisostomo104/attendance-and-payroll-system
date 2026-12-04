@@ -26,7 +26,7 @@ class HrWorkflowAndAttendanceTest extends TestCase
             ->post(route('departments.store'), ['name' => 'Engineering'])
             ->assertRedirect(route('departments.index'));
 
-        $department = Department::query()->where('company_id', $companyId)->where('name', 'Engineering')->firstOrFail();
+        $department = Department::query()->where('company_id', $companyId)->where('name', 'ENGINEERING')->firstOrFail();
 
         $this->actingAs($hr)
             ->post(route('employees.store'), [
@@ -35,7 +35,7 @@ class HrWorkflowAndAttendanceTest extends TestCase
                 'name' => 'Juan Developer',
                 'birthdate' => '1997-04-12',
                 'contact' => '09171239999',
-                'department' => 'Engineering',
+                'department' => 'ENGINEERING',
                 'position' => 'Backend Engineer',
                 'employment_type' => 'regular',
                 'hire_date' => '2026-12-01',
@@ -71,7 +71,7 @@ class HrWorkflowAndAttendanceTest extends TestCase
             'name' => 'Maria Scanner',
             'birthdate' => '1995-03-20',
             'contact' => '09170002222',
-            'department' => 'Operations',
+            'department' => 'OPERATIONS',
             'position' => 'Coordinator',
             'employment_type' => 'regular',
             'hire_date' => '2026-01-10',

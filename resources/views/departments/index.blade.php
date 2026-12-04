@@ -87,7 +87,7 @@
                 @csrf
                 <div class="employee-field">
                     <label for="department-name">Department name</label>
-                    <input class="auth-input" id="department-name" name="name" value="{{ old('name') }}" maxlength="100" placeholder="e.g. Operations, Finance, IT" required>
+                    <input class="auth-input" id="department-name" name="name" value="{{ old('name') }}" maxlength="100" placeholder="e.g. OPERATIONS, FINANCE, IT" style="text-transform: uppercase;" oninput="this.value = this.value.toUpperCase()" required>
                 </div>
                 <button class="employee-primary-button" type="submit">Add department</button>
             </form>
