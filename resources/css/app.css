@@ -4206,8 +4206,9 @@ summary:focus-visible,
 .pt-footer-wordmark text {
     fill: #ffffff0e;
     font-family: Inter, ui-sans-serif, system-ui, sans-serif;
-    font-size: 146px;
+    font-size: 198px;
     font-weight: 400;
+    letter-spacing: -.025em;
 }
 
 .pt-footer-bottom {

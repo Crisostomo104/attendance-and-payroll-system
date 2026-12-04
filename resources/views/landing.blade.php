@@ -241,8 +241,8 @@
             </div>
 
             <div class="pt-footer-wordmark" aria-hidden="true">
-                <svg viewBox="0 0 1000 132" role="presentation" focusable="false">
-                    <text x="500" y="122" text-anchor="middle" textLength="996" lengthAdjust="spacing">PAYTRUST</text>
+                <svg viewBox="0 0 1000 175" role="presentation" focusable="false">
+                    <text x="500" y="158" text-anchor="middle">PAYTRUST</text>
                 </svg>
             </div>
 
