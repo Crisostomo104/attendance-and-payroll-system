@@ -44,6 +44,12 @@ class AppServiceProvider extends ServiceProvider
                 return null;
             }
 
+            if (Hash::needsRehash($user->password)) {
+                $user->forceFill([
+                    'password' => (string) $request->input('password'),
+                ])->save();
+            }
+
             app(FortifyLoginRateLimiter::class)->clear($request);
 
             return $user;

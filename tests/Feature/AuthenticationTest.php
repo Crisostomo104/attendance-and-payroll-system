@@ -190,6 +190,29 @@ class AuthenticationTest extends TestCase
             ->assertOk();
     }
 
+    public function test_legacy_cost_password_hash_is_rehashed_with_unique_salt_on_login(): void
+    {
+        config(['turnstile.enabled' => false]);
+
+        $legacyHash = password_hash('A-Strong-Password-123', PASSWORD_BCRYPT, ['cost' => 10]);
+        $user = User::factory()->create([
+            'email' => 'legacy.hash@example.test',
+        ]);
+        \Illuminate\Support\Facades\DB::table('users')
+            ->where('id', $user->id)
+            ->update(['password' => $legacyHash]);
+
+        $this->post(route('login'), [
+            'email' => $user->email,
+            'password' => 'A-Strong-Password-123',
+        ])->assertRedirect(route('dashboard'));
+
+        $freshHash = $user->fresh()->password;
+        $this->assertNotSame($legacyHash, $freshHash);
+        $this->assertTrue(\Illuminate\Support\Facades\Hash::check('A-Strong-Password-123', $freshHash));
+        $this->assertFalse(\Illuminate\Support\Facades\Hash::needsRehash($freshHash));
+    }
+
     public function test_each_supported_role_can_sign_in_with_its_own_account(): void
     {
         config(['turnstile.enabled' => false]);
