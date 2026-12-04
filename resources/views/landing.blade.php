@@ -8,7 +8,7 @@
     <title>PayTrust · People operations, made clearer</title>
     <link rel="icon" type="image/svg+xml" href="{{ asset('images/paytrust-app-icon.svg') }}">
     <link rel="apple-touch-icon" href="{{ asset('images/paytrust-app-icon-192.png') }}">
-    @vite(['resources/css/app.css', 'resources/js/navigation.js', 'resources/js/cookie-notice.js'])
+    @vite(['resources/css/app.css', 'resources/js/navigation.js', 'resources/js/cookie-notice.js', 'resources/js/reveal.js', 'resources/js/faq.js'])
 </head>
 <body class="landing-page">
     <a class="landing-skip-link" href="#main-content">Skip to content</a>
@@ -146,30 +146,40 @@
         <section class="pt-faq" id="faq" aria-labelledby="faq-title">
             <div class="landing-container pt-faq-grid">
                 <div>
-                    <p class="pt-eyebrow">Frequently Ask Questions</p>
+                    <p class="pt-eyebrow">FREQUENTLY ASK QUESTIONS</p>
                     <h2 id="faq-title">Questions teams ask.</h2>
                     <p class="pt-lede">Straight answers about what PayTrust is today, and what is still being built.</p>
                 </div>
                 <div class="pt-faq-list">
                     <details class="pt-faq-item">
-                        <summary>What is PayTrust right now?</summary>
-                        <p>A development-stage HRMS and payroll workspace for Filipino teams. Employee records and role-based access are available in preview; attendance, requests and payroll are still in progress.</p>
+                        <summary>What is PayTrust right now?<span class="pt-faq-icon" aria-hidden="true"></span></summary>
+                        <div class="pt-faq-answer">
+                            <p>A development-stage HRMS and payroll workspace for Filipino teams. Employee records and role-based access are available in preview; attendance, requests and payroll are still in progress.</p>
+                        </div>
                     </details>
                     <details class="pt-faq-item">
-                        <summary>Is there live employee or payroll data?</summary>
-                        <p>No. No live records are connected, and no sample amounts are presented as real business data.</p>
+                        <summary>Is there live employee or payroll data?<span class="pt-faq-icon" aria-hidden="true"></span></summary>
+                        <div class="pt-faq-answer">
+                            <p>No. No live records are connected, and no sample amounts are presented as real business data.</p>
+                        </div>
                     </details>
                     <details class="pt-faq-item">
-                        <summary>Who can see employee information?</summary>
-                        <p>Access follows assigned roles and company scope. Two-step verification is required before anyone opens the workspace.</p>
+                        <summary>Who can see employee information?<span class="pt-faq-icon" aria-hidden="true"></span></summary>
+                        <div class="pt-faq-answer">
+                            <p>Access follows assigned roles and company scope. Two-step verification is required before anyone opens the workspace.</p>
+                        </div>
                     </details>
                     <details class="pt-faq-item">
-                        <summary>Can I use attendance and payroll today?</summary>
-                        <p>Not yet. Those workflows are on the roadmap and will arrive with clear controls and an honest view of what is ready.</p>
+                        <summary>Can I use attendance and payroll today?<span class="pt-faq-icon" aria-hidden="true"></span></summary>
+                        <div class="pt-faq-answer">
+                            <p>Not yet. Those workflows are on the roadmap and will arrive with clear controls and an honest view of what is ready.</p>
+                        </div>
                     </details>
                     <details class="pt-faq-item">
-                        <summary>How do I get access?</summary>
-                        <p>Accounts are provisioned by your PayTrust administrator. There are no self-serve sign-ups or default credentials.</p>
+                        <summary>How do I get access?<span class="pt-faq-icon" aria-hidden="true"></span></summary>
+                        <div class="pt-faq-answer">
+                            <p>Accounts are provisioned by your PayTrust administrator. There are no self-serve sign-ups or default credentials.</p>
+                        </div>
                     </details>
                 </div>
             </div>
@@ -178,22 +188,68 @@
     </main>
 
     <footer class="landing-footer pt-footer">
-        <div class="landing-container pt-footer-grid">
-            <div class="pt-footer-brandcol">
-                <a class="landing-footer-brand" href="#overview" aria-label="PayTrust — back to overview">
-                    <img src="{{ asset('images/paytrust-logo-horizontal-tagline.svg') }}" alt="PayTrust">
-                </a>
-                <p>HRMS and payroll for teams in the Philippines.</p>
+        <div class="landing-container">
+            <div class="pt-footer-grid">
+                <div class="pt-footer-brandcol">
+                    <a class="landing-footer-brand pt-footer-brand-badge" href="#overview" aria-label="PayTrust — back to overview">
+                        <img src="{{ asset('images/paytrust-logo-horizontal-tagline.svg') }}" alt="PayTrust">
+                    </a>
+                    <p>Employee records, attendance, requests and payroll for teams in the Philippines.</p>
+                    <ul class="pt-footer-pills" aria-label="Platform highlights">
+                        <li>Role-based access</li>
+                        <li>2FA protected</li>
+                        <li>Audit-ready</li>
+                    </ul>
+                </div>
+
+                <div class="pt-footer-col">
+                    <strong>Platform</strong>
+                    <a href="#how-it-works">How it works</a>
+                    <a href="#platform">Features</a>
+                    <a href="#principles">About Us</a>
+                    <a href="#faq">FAQ</a>
+                </div>
+
+                <div class="pt-footer-col">
+                    <strong>Workspace</strong>
+                    @auth
+                        <a href="{{ route('dashboard') }}">Go to workspace</a>
+                        <a href="{{ route('employees.self-profile') }}">My profile</a>
+                    @else
+                        <a href="{{ route('login') }}">Sign in</a>
+                    @endauth
+                    <a href="{{ route('privacy-policy') }}">Privacy policy</a>
+                    <a href="{{ route('terms-of-service') }}">Terms of service</a>
+                    <a href="{{ route('cookie-policy') }}">Cookie policy</a>
+                </div>
+
+                <div class="pt-footer-col pt-footer-contact">
+                    <strong>Access &amp; support</strong>
+                    <p class="pt-footer-note">Accounts are provisioned by your PayTrust administrator. Need workspace access?</p>
+                    @auth
+                        <a class="pt-footer-action" href="{{ route('dashboard') }}">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 12h6m-3-3 3 3-3 3"/></svg>
+                            <span>Open your workspace</span>
+                        </a>
+                    @else
+                        <a class="pt-footer-action" href="{{ route('login') }}">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                            <span>Sign in to workspace</span>
+                        </a>
+                    @endauth
+                </div>
             </div>
-        </div>
-        <div class="landing-container pt-footer-bottom">
-            <span>© 2026 PayTrust</span>
-            <nav class="pt-footer-legal" aria-label="Legal">
-                <a href="{{ route('privacy-policy') }}">Privacy</a>
-                <a href="{{ route('terms-of-service') }}">Terms</a>
-                <a href="{{ route('cookie-policy') }}">Cookies</a>
-            </nav>
-            <span>Powered by: <strong>Loadsss</strong></span>
+
+            <div class="pt-footer-wordmark" aria-hidden="true">PAYTRUST</div>
+
+            <div class="pt-footer-bottom">
+                <span>© 2026 PayTrust. Made for teams in the Philippines.</span>
+                <div class="pt-footer-bottom-right">
+                    <span>Photos from <a class="pt-footer-credit-link" href="https://unsplash.com" target="_blank" rel="noopener noreferrer">Unsplash</a></span>
+                    <span>Powered by: <strong>Loadsss</strong></span>
+                    <a class="pt-footer-top" href="#overview">Back to top <span aria-hidden="true">↑</span></a>
+                </div>
+            </div>
         </div>
     </footer>
     @include('partials.cookie-notice')

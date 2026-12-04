@@ -40,15 +40,64 @@ document.addEventListener('input', (event) => {
 const passwordChangeForm = document.querySelector('[data-password-change-form]');
 
 if (passwordChangeForm instanceof HTMLFormElement) {
-    const currentPassword = passwordChangeForm.querySelector('#current_password');
     const newPassword = passwordChangeForm.querySelector('#password');
     const confirmation = passwordChangeForm.querySelector('#password_confirmation');
+    const strengthBox = passwordChangeForm.querySelector('[data-password-strength]');
+    const strengthTrack = passwordChangeForm.querySelector('[role="progressbar"]');
+    const strengthFill = passwordChangeForm.querySelector('[data-password-strength-fill]');
+    const strengthLabel = passwordChangeForm.querySelector('[data-password-strength-label]');
+    const strengthScore = passwordChangeForm.querySelector('[data-password-strength-score]');
 
     if (
-        currentPassword instanceof HTMLInputElement
-        && newPassword instanceof HTMLInputElement
+        newPassword instanceof HTMLInputElement
         && confirmation instanceof HTMLInputElement
     ) {
+        const updateStrength = (value) => {
+            if (!(strengthBox instanceof HTMLElement) || !(strengthFill instanceof HTMLElement)) {
+                return;
+            }
+
+            const checks = [
+                Array.from(value).length >= 14,
+                /\p{Lu}/u.test(value),
+                /\p{Ll}/u.test(value),
+                /\p{N}/u.test(value),
+                /[\p{Z}\p{S}\p{P}]/u.test(value),
+            ];
+            const passed = value ? checks.filter(Boolean).length : 0;
+
+            let level = 'empty';
+            let label = 'Enter a new password';
+
+            if (value) {
+                if (passed <= 2) {
+                    level = 'weak';
+                    label = 'Weak';
+                } else if (passed === 3) {
+                    level = 'fair';
+                    label = 'Fair';
+                } else if (passed === 4) {
+                    level = 'good';
+                    label = 'Almost there';
+                } else {
+                    level = 'strong';
+                    label = 'Strong password';
+                }
+            }
+
+            strengthBox.dataset.level = level;
+            strengthFill.style.width = `${(passed / 5) * 100}%`;
+            if (strengthTrack instanceof HTMLElement) {
+                strengthTrack.setAttribute('aria-valuenow', String(passed));
+            }
+            if (strengthLabel instanceof HTMLElement) {
+                strengthLabel.textContent = label;
+            }
+            if (strengthScore instanceof HTMLElement) {
+                strengthScore.textContent = `${passed}/5`;
+            }
+        };
+
         const validateNewPassword = () => {
             const value = newPassword.value;
             const characterCount = Array.from(value).length;
@@ -64,12 +113,11 @@ if (passwordChangeForm instanceof HTMLFormElement) {
                 message = 'Include at least one number.';
             } else if (value && !/[\p{Z}\p{S}\p{P}]/u.test(value)) {
                 message = 'Include at least one symbol.';
-            } else if (value && value === currentPassword.value) {
-                message = 'Choose a password different from your temporary password.';
             }
 
             newPassword.setCustomValidity(message);
             newPassword.setAttribute('aria-invalid', message ? 'true' : 'false');
+            updateStrength(value);
         };
 
         const validateConfirmation = () => {
@@ -81,7 +129,7 @@ if (passwordChangeForm instanceof HTMLFormElement) {
             confirmation.setAttribute('aria-invalid', message ? 'true' : 'false');
         };
 
-        currentPassword.addEventListener('input', validateNewPassword);
+        updateStrength(newPassword.value);
         newPassword.addEventListener('input', () => {
             validateNewPassword();
             validateConfirmation();

@@ -29,6 +29,8 @@ class PasswordChangeTest extends TestCase
             ->assertOk()
             ->assertSee('Change your temporary password')
             ->assertSee('at least 14 characters')
+            ->assertSee('data-password-strength', false)
+            ->assertSee('role="progressbar"', false)
             ->assertSee('data-password-change-form', false);
     }
 
@@ -56,12 +58,13 @@ class PasswordChangeTest extends TestCase
         $this->actingAs(User::factory()->create(['must_change_password' => true]))
             ->get(route('password.change.edit'))
             ->assertOk()
-            ->assertSee('Show temporary password', false)
+            ->assertDontSee('name="current_password"', false)
+            ->assertDontSee('Show temporary password', false)
             ->assertSee('Show new password', false)
             ->assertSee('Show confirmation password', false);
     }
 
-    public function test_password_change_requires_current_and_strong_different_password(): void
+    public function test_password_change_requires_strong_different_password_without_temporary_password_field(): void
     {
         $user = User::factory()->create([
             'password' => 'Temporary-Pass-123!',
@@ -70,15 +73,13 @@ class PasswordChangeTest extends TestCase
 
         $this->actingAs($user)
             ->put(route('password.change.update'), [
-                'current_password' => 'wrong-password',
-                'password' => 'New-Strong-Passphrase-2026!',
-                'password_confirmation' => 'New-Strong-Passphrase-2026!',
+                'password' => 'Temporary-Pass-123!',
+                'password_confirmation' => 'Temporary-Pass-123!',
             ])
-            ->assertSessionHasErrors('current_password');
+            ->assertSessionHasErrors('password');
 
         $this->actingAs($user)
             ->put(route('password.change.update'), [
-                'current_password' => 'Temporary-Pass-123!',
                 'password' => 'Weak-123',
                 'password_confirmation' => 'Weak-123',
             ])
@@ -96,7 +97,6 @@ class PasswordChangeTest extends TestCase
 
         $this->actingAs($user)
             ->put(route('password.change.update'), [
-                'current_password' => 'Temporary-Pass-123!',
                 'password' => 'New-Strong-Passphrase-2026!',
                 'password_confirmation' => 'New-Strong-Passphrase-2026!',
             ])

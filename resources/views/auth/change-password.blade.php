@@ -31,15 +31,6 @@
                 @csrf
                 @method('PUT')
 
-                <label for="current_password">Temporary password</label>
-                <div class="password-field">
-                    <input class="auth-input" id="current_password" name="current_password" type="password" autocomplete="current-password" required @error('current_password') aria-invalid="true" @enderror>
-                    <button class="password-toggle" type="button" aria-controls="current_password" aria-label="Show temporary password" aria-pressed="false" data-password-toggle data-show-label="Show temporary password" data-hide-label="Hide temporary password" hidden>
-                        <svg viewBox="0 0 24 24" aria-hidden="true" data-password-icon="show"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.5"/></svg>
-                        <svg viewBox="0 0 24 24" aria-hidden="true" data-password-icon="hide" hidden><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.5"/><path d="m3 3 18 18"/></svg>
-                    </button>
-                </div>
-
                 <label for="password">New password</label>
                 <div class="password-field">
                     <input class="auth-input" id="password" name="password" type="password" autocomplete="new-password" aria-describedby="password-requirements" required @error('password') aria-invalid="true" @enderror>
@@ -47,6 +38,15 @@
                         <svg viewBox="0 0 24 24" aria-hidden="true" data-password-icon="show"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.5"/></svg>
                         <svg viewBox="0 0 24 24" aria-hidden="true" data-password-icon="hide" hidden><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.5"/><path d="m3 3 18 18"/></svg>
                     </button>
+                </div>
+                <div class="password-strength" data-password-strength data-level="empty">
+                    <div class="password-strength-track" role="progressbar" aria-label="Password strength" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0">
+                        <span class="password-strength-fill" data-password-strength-fill></span>
+                    </div>
+                    <div class="password-strength-meta" aria-live="polite">
+                        <span class="password-strength-label" data-password-strength-label>Enter a new password</span>
+                        <span class="password-strength-score" data-password-strength-score>0/5</span>
+                    </div>
                 </div>
                 <p class="auth-footnote" id="password-requirements">Use at least 14 characters with uppercase and lowercase letters, a number, and a symbol. Do not reuse your temporary password.</p>
 
