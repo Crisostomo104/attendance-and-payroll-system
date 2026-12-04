@@ -26,12 +26,12 @@
             <form method="POST" action="{{ route('two-factor.login.store') }}" class="auth-form">
                 @csrf
                 <label for="code">Authenticator code</label>
-                <input class="auth-input" id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" autofocus>
+                <input class="auth-input" id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" autofocus @error('code') aria-invalid="true" @enderror>
 
                 <div class="auth-divider"><span>or</span></div>
 
                 <label for="recovery_code">Recovery code</label>
-                <input class="auth-input" id="recovery_code" name="recovery_code" type="text" autocomplete="off">
+                <input class="auth-input" id="recovery_code" name="recovery_code" type="text" autocomplete="off" @error('recovery_code') aria-invalid="true" @enderror>
 
                 <button class="auth-submit" type="submit">Verify and sign in</button>
             </form>

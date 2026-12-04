@@ -11,11 +11,12 @@ return [
     |
     | This option controls the default cache store that will be used by the
     | framework. This connection is utilized if another isn't explicitly
-    | specified when running a cache operation inside the application.
+    | specified when running a cache operation inside the application. File
+    | storage keeps the default independent of database cache tables.
     |
     */
 
-    'default' => env('CACHE_STORE', 'database'),
+    'default' => env('CACHE_STORE', 'file'),
 
     /*
     |--------------------------------------------------------------------------

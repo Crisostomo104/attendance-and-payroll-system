@@ -51,7 +51,7 @@
                 <form method="POST" action="{{ route('two-factor.confirm') }}" class="auth-form">
                     @csrf
                     <label for="code">Authenticator code</label>
-                    <input class="auth-input" id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" required autofocus>
+                    <input class="auth-input" id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" required @error('code') aria-invalid="true" @enderror>
                     <button class="auth-submit" type="submit">Confirm and enable</button>
                 </form>
                 <p class="auth-inline-status" data-two-factor-status role="status" aria-live="polite"></p>

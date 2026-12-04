@@ -23,6 +23,11 @@
                     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg>
                     <span>Overview</span>
                 </a>
+                @if (auth()->user()->hasRole('employee'))
+                    <a class="nav-link {{ request()->routeIs('employees.self-profile') ? 'is-active' : '' }}" href="{{ route('employees.self-profile') }}" @if (request()->routeIs('employees.self-profile')) aria-current="page" @endif>
+                        <span>My profile</span>
+                    </a>
+                @endif
 
                 <p class="nav-label nav-label-spaced">PEOPLE OPERATIONS</p>
                 @can('viewAny', App\Models\Employee::class)
@@ -81,6 +86,9 @@
                         @include('partials.nav-menu-toggle', ['menuId' => 'workspace-mobile-navigation'])
                         <nav id="workspace-mobile-navigation" aria-label="Mobile navigation">
                             <a class="nav-link {{ request()->routeIs('dashboard') ? 'is-active' : '' }}" href="{{ route('dashboard') }}" @if (request()->routeIs('dashboard')) aria-current="page" @endif>Overview</a>
+                            @if (auth()->user()->hasRole('employee'))
+                                <a class="nav-link {{ request()->routeIs('employees.self-profile') ? 'is-active' : '' }}" href="{{ route('employees.self-profile') }}" @if (request()->routeIs('employees.self-profile')) aria-current="page" @endif>My profile</a>
+                            @endif
                             @can('viewAny', App\Models\Employee::class)
                                 <a class="nav-link {{ request()->routeIs('employees.*') ? 'is-active' : '' }}" href="{{ route('employees.index') }}" @if (request()->routeIs('employees.*')) aria-current="page" @endif>Employee directory</a>
                             @else

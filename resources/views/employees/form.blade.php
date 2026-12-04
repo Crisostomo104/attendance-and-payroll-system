@@ -38,6 +38,19 @@
                     @error('employee_no') <p class="employee-field-error">{{ $message }}</p> @enderror
                 </div>
                 <div class="employee-field">
+                    <label for="user_public_id">Pre-created Employee account <span>Optional</span></label>
+                    <select class="auth-input" id="user_public_id" name="user_public_id">
+                        <option value="">Do not link an account yet</option>
+                        @foreach ($employeeAccounts as $account)
+                            <option value="{{ $account->public_id }}" @if (old('user_public_id', $employee->user?->public_id) === $account->public_id) selected @endif>
+                                {{ $account->name }} ({{ $account->email }})
+                            </option>
+                        @endforeach
+                    </select>
+                    <p class="employee-field-hint">Only active, unlinked Employee accounts in this company are available. On edit, leaving this blank keeps an existing link.</p>
+                    @error('user_public_id') <p class="employee-field-error">{{ $message }}</p> @enderror
+                </div>
+                <div class="employee-field">
                     <label for="name">Full name</label>
                     <input class="auth-input" id="name" name="name" value="{{ old('name', $employee->name) }}" maxlength="255" autocomplete="name" required>
                     @error('name') <p class="employee-field-error">{{ $message }}</p> @enderror

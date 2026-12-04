@@ -1,4 +1,94 @@
 import './bootstrap';
+import './password-visibility';
+
+function shakeElement(element) {
+    element.classList.remove('form-shake');
+    void element.offsetWidth;
+    element.classList.add('form-shake');
+}
+
+document.querySelectorAll('[role="alert"]:not([hidden])').forEach((alert) => {
+    const form = alert instanceof HTMLElement
+        ? alert.closest('form') ?? alert.parentElement?.querySelector('form')
+        : null;
+
+    form?.querySelectorAll('[aria-invalid="true"]').forEach((field) => {
+        if (field instanceof HTMLElement) {
+            shakeElement(field);
+        }
+    });
+});
+
+document.addEventListener('invalid', (event) => {
+    const field = event.target;
+
+    if (field instanceof HTMLElement && field instanceof HTMLInputElement) {
+        field.setAttribute('aria-invalid', 'true');
+        shakeElement(field);
+    }
+}, true);
+
+document.addEventListener('input', (event) => {
+    const field = event.target;
+
+    if (field instanceof HTMLElement && field.getAttribute('aria-invalid') === 'true') {
+        field.removeAttribute('aria-invalid');
+        field.classList.remove('form-shake');
+    }
+}, true);
+
+const passwordChangeForm = document.querySelector('[data-password-change-form]');
+
+if (passwordChangeForm instanceof HTMLFormElement) {
+    const currentPassword = passwordChangeForm.querySelector('#current_password');
+    const newPassword = passwordChangeForm.querySelector('#password');
+    const confirmation = passwordChangeForm.querySelector('#password_confirmation');
+
+    if (
+        currentPassword instanceof HTMLInputElement
+        && newPassword instanceof HTMLInputElement
+        && confirmation instanceof HTMLInputElement
+    ) {
+        const validateNewPassword = () => {
+            const value = newPassword.value;
+            const characterCount = Array.from(value).length;
+            let message = '';
+
+            if (value && characterCount < 14) {
+                message = 'Use at least 14 characters.';
+            } else if (value && !/\p{Lu}/u.test(value)) {
+                message = 'Include at least one uppercase letter.';
+            } else if (value && !/\p{Ll}/u.test(value)) {
+                message = 'Include at least one lowercase letter.';
+            } else if (value && !/\p{N}/u.test(value)) {
+                message = 'Include at least one number.';
+            } else if (value && !/[\p{Z}\p{S}\p{P}]/u.test(value)) {
+                message = 'Include at least one symbol.';
+            } else if (value && value === currentPassword.value) {
+                message = 'Choose a password different from your temporary password.';
+            }
+
+            newPassword.setCustomValidity(message);
+            newPassword.setAttribute('aria-invalid', message ? 'true' : 'false');
+        };
+
+        const validateConfirmation = () => {
+            const message = confirmation.value && confirmation.value !== newPassword.value
+                ? 'The new passwords do not match.'
+                : '';
+
+            confirmation.setCustomValidity(message);
+            confirmation.setAttribute('aria-invalid', message ? 'true' : 'false');
+        };
+
+        currentPassword.addEventListener('input', validateNewPassword);
+        newPassword.addEventListener('input', () => {
+            validateNewPassword();
+            validateConfirmation();
+        });
+        confirmation.addEventListener('input', validateConfirmation);
+    }
+}
 
 document.querySelectorAll('[data-open-developer-dialog]').forEach((trigger) => {
     trigger.addEventListener('click', () => {
@@ -72,6 +162,9 @@ const loginForm = document.querySelector('[data-auth-login-form]');
 
 if (loginForm instanceof HTMLFormElement) {
     const submitButton = loginForm.querySelector('[data-auth-login-submit]');
+    const passwordInput = loginForm.querySelector('#password');
+    const emailInput = loginForm.querySelector('#email');
+    const errorMessage = document.querySelector('[data-auth-login-error]');
     const captchaStatus = loginForm.querySelector('[data-turnstile-status]');
     const turnstileRequired = loginForm.dataset.turnstileRequired === 'true';
     const turnstileConfigured = loginForm.dataset.turnstileConfigured === 'true';
@@ -87,6 +180,32 @@ if (loginForm instanceof HTMLFormElement) {
         if (captchaStatus instanceof HTMLElement && message) {
             captchaStatus.textContent = message;
         }
+    };
+
+    const showLoginError = (message) => {
+        if (errorMessage instanceof HTMLElement) {
+            errorMessage.textContent = message;
+            errorMessage.hidden = false;
+        }
+    };
+
+    const markCredentialFieldsInvalid = () => {
+        [emailInput, passwordInput].forEach((field) => {
+            if (field instanceof HTMLInputElement) {
+                field.setAttribute('aria-invalid', 'true');
+                shakeElement(field);
+            }
+        });
+    };
+
+    const resetSubmitButton = () => {
+        if (!(submitButton instanceof HTMLButtonElement)) {
+            return;
+        }
+
+        submitButton.disabled = turnstileRequired && loginForm.dataset.turnstileVerified !== 'true';
+        submitButton.removeAttribute('aria-busy');
+        submitButton.textContent = 'Sign in';
     };
 
     if (turnstileRequired) {
@@ -111,24 +230,37 @@ if (loginForm instanceof HTMLFormElement) {
         };
     }
 
-    loginForm.addEventListener('submit', (event) => {
+    loginForm.addEventListener('input', () => {
+        if (errorMessage instanceof HTMLElement) {
+            errorMessage.hidden = true;
+            errorMessage.textContent = '';
+        }
+    });
+
+    loginForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+
+        if (isSubmitting) {
+            return;
+        }
+
         if (turnstileRequired) {
             const tokenInput = loginForm.querySelector('input[name="cf-turnstile-response"]');
             const tokenReady = tokenInput instanceof HTMLInputElement && tokenInput.value.trim() !== '';
 
             if (!turnstileConfigured || !tokenReady || loginForm.dataset.turnstileVerified !== 'true') {
-                event.preventDefault();
                 setCaptchaState(false, 'Complete Cloudflare verification to enable sign in.');
+                showLoginError('Complete the Cloudflare verification before signing in.');
                 return;
             }
         }
 
-        if (isSubmitting) {
-            event.preventDefault();
-            return;
-        }
-
         isSubmitting = true;
+
+        if (errorMessage instanceof HTMLElement) {
+            errorMessage.hidden = true;
+            errorMessage.textContent = '';
+        }
 
         if (submitButton instanceof HTMLButtonElement) {
             submitButton.disabled = true;
@@ -138,6 +270,67 @@ if (loginForm instanceof HTMLFormElement) {
             spinner.className = 'auth-spinner';
             spinner.setAttribute('aria-hidden', 'true');
             submitButton.replaceChildren(spinner, document.createTextNode('Signing in…'));
+        }
+
+        try {
+            const response = await fetch(loginForm.action, {
+                method: loginForm.method,
+                body: new FormData(loginForm),
+                headers: {
+                    Accept: 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+                credentials: 'same-origin',
+            });
+            const payload = await response.json().catch(() => null);
+
+            if (!response.ok) {
+                const validationMessages = Object.values(payload?.errors ?? {}).flat();
+                const firstValidationMessage = validationMessages.find((message) => typeof message === 'string');
+                const message = response.status === 429
+                    ? 'Too many sign-in attempts. Please wait a moment and try again.'
+                    : response.status >= 500
+                        ? 'Sign-in is temporarily unavailable. Please try again shortly.'
+                        : firstValidationMessage ?? payload?.message ?? 'We could not sign you in. Check your details and try again.';
+
+                showLoginError(message);
+
+                if (response.status === 422 && payload?.errors?.email) {
+                    markCredentialFieldsInvalid();
+                }
+
+                if (turnstileRequired) {
+                    setCaptchaState(false, 'Verification expired. Complete it again to sign in.');
+
+                    if (typeof window.turnstile?.reset === 'function') {
+                        window.turnstile.reset();
+                    }
+                }
+
+                return;
+            }
+
+            const destination = payload?.two_factor === true
+                ? loginForm.dataset.twoFactorUrl
+                : loginForm.dataset.successUrl;
+
+            if (!destination) {
+                throw new Error('The sign-in response did not include a valid destination.');
+            }
+
+            let safeDestination = new URL(destination, window.location.origin);
+
+            if (safeDestination.origin !== window.location.origin) {
+                safeDestination = new URL(loginForm.dataset.dashboardUrl ?? '/dashboard', window.location.origin);
+            }
+
+            window.location.assign(safeDestination.href);
+        } catch (error) {
+            console.error('Unable to complete sign-in.', error);
+            showLoginError('We could not complete sign-in. Please check your connection and try again.');
+        } finally {
+            isSubmitting = false;
+            resetSubmitButton();
         }
     });
 }

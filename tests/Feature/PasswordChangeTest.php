@@ -28,7 +28,37 @@ class PasswordChangeTest extends TestCase
             ->get(route('password.change.edit'))
             ->assertOk()
             ->assertSee('Change your temporary password')
-            ->assertSee('at least 14 characters');
+            ->assertSee('at least 14 characters')
+            ->assertSee('data-password-change-form', false);
+    }
+
+    public function test_password_change_shows_the_signed_in_email_as_read_only_text(): void
+    {
+        $user = User::factory()->create([
+            'email' => 'paytrust.employee@example.test',
+            'must_change_password' => true,
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('password.change.edit'))
+            ->assertOk()
+            ->assertSee($user->email)
+            ->assertDontSee('Email is fixed for this account. Sign out to switch accounts.')
+            ->assertDontSee('Review our')
+            ->assertDontSee('Privacy Policy')
+            ->assertDontSee('Terms of Service')
+            ->assertDontSee('Cookies for sign-in and security')
+            ->assertDontSee('name="email"', false);
+    }
+
+    public function test_password_change_form_has_accessible_show_password_controls(): void
+    {
+        $this->actingAs(User::factory()->create(['must_change_password' => true]))
+            ->get(route('password.change.edit'))
+            ->assertOk()
+            ->assertSee('Show temporary password', false)
+            ->assertSee('Show new password', false)
+            ->assertSee('Show confirmation password', false);
     }
 
     public function test_password_change_requires_current_and_strong_different_password(): void
@@ -87,7 +117,7 @@ class PasswordChangeTest extends TestCase
 
         $this->actingAs($user)
             ->post(route('logout'))
-            ->assertRedirect('/');
+            ->assertRedirect(route('login'));
 
         $this->assertGuest();
     }

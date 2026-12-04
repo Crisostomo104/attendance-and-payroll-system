@@ -109,6 +109,98 @@ class EmployeeManagementTest extends TestCase
         $this->assertSame(2, AuditLog::query()->count());
     }
 
+    public function test_hr_can_link_an_existing_employee_account_and_the_user_sees_only_their_activated_profile(): void
+    {
+        $this->seed(RolePermissionSeeder::class);
+        $companyId = (string) Str::ulid();
+        $hr = $this->userWithRole('hr_officer', $companyId);
+        $finance = $this->userWithRole('finance_approver', $companyId);
+        $employeeUser = $this->userWithRole('employee', $companyId);
+
+        $this->actingAs($hr)
+            ->get(route('employees.create'))
+            ->assertOk()
+            ->assertSee($employeeUser->email);
+
+        $this->actingAs($hr)
+            ->post(route('employees.store'), [
+                ...$this->employeeInput(),
+                'user_public_id' => $employeeUser->public_id,
+            ])
+            ->assertRedirect(route('employees.index'));
+
+        $employee = Employee::query()->firstOrFail();
+        $this->assertSame((string) $employeeUser->getKey(), (string) $employee->user_id);
+
+        $this->actingAs($employeeUser)
+            ->get(route('employees.self-profile'))
+            ->assertOk()
+            ->assertSee('Profile awaiting activation')
+            ->assertDontSee('Jordan Lee');
+
+        $this->actingAs($finance)
+            ->post(route('employees.activate', $employee))
+            ->assertRedirect(route('employees.index'));
+
+        $this->actingAs($employeeUser)
+            ->get(route('employees.self-profile'))
+            ->assertOk()
+            ->assertSee('Jordan Lee')
+            ->assertSee('PT-1001')
+            ->assertSee('Sensitive identifiers, salary, and bank details are not shown here.')
+            ->assertDontSee('Activate employee');
+
+        $this->actingAs($employeeUser)
+            ->get(route('employees.index'))
+            ->assertForbidden();
+    }
+
+    public function test_hr_cannot_link_an_employee_account_from_another_company_or_a_non_employee_account(): void
+    {
+        $this->seed(RolePermissionSeeder::class);
+        $companyId = (string) Str::ulid();
+        $hr = $this->userWithRole('hr_officer', $companyId);
+        $otherCompanyEmployee = $this->userWithRole('employee', (string) Str::ulid());
+        $hrAccount = $this->userWithRole('hr_officer', $companyId);
+
+        foreach ([$otherCompanyEmployee, $hrAccount] as $account) {
+            $this->actingAs($hr)
+                ->from(route('employees.create'))
+                ->post(route('employees.store'), [
+                    ...$this->employeeInput(),
+                    'user_public_id' => $account->public_id,
+                ])
+                ->assertSessionHasErrors('user_public_id');
+        }
+
+        $this->assertSame(0, Employee::query()->count());
+    }
+
+    public function test_an_employee_account_cannot_be_linked_to_multiple_profiles(): void
+    {
+        $this->seed(RolePermissionSeeder::class);
+        $hr = $this->userWithRole('hr_officer');
+        $employeeUser = $this->userWithRole('employee', $hr->company_id);
+
+        $this->actingAs($hr)
+            ->post(route('employees.store'), [
+                ...$this->employeeInput(),
+                'user_public_id' => $employeeUser->public_id,
+            ])
+            ->assertRedirect();
+
+        $this->actingAs($hr)
+            ->from(route('employees.create'))
+            ->post(route('employees.store'), [
+                ...$this->employeeInput(),
+                'employee_no' => 'PT-1002',
+                'user_public_id' => $employeeUser->public_id,
+            ])
+            ->assertSessionHasErrors('user_public_id');
+
+        $this->assertSame(1, Employee::query()->count());
+    }
+
     public function test_employee_records_are_company_scoped_and_unprivileged_roles_are_denied(): void
     {
         $this->seed(RolePermissionSeeder::class);

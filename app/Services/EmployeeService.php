@@ -26,10 +26,15 @@ class EmployeeService
                 $attributes['department'],
                 $attributes['position']
             );
+            $userId = $this->resolveEmployeeAccountId(
+                $attributes['user_public_id'] ?? null,
+                $actor
+            );
 
             $employee = Employee::query()->create([
-                ...Arr::except($attributes, ['department', 'position']),
+                ...Arr::except($attributes, ['department', 'position', 'user_public_id']),
                 'company_id' => $actor->company_id,
+                'user_id' => $userId,
                 'department_id' => $department->getKey(),
                 'position_id' => $position->getKey(),
                 'status' => EmployeeStatus::Pending,
@@ -58,8 +63,18 @@ class EmployeeService
                 $attributes['position']
             );
 
+            $changes = Arr::except($attributes, ['department', 'position', 'user_public_id']);
+
+            if (filled($attributes['user_public_id'] ?? null)) {
+                $changes['user_id'] = $this->resolveEmployeeAccountId(
+                    $attributes['user_public_id'],
+                    $actor,
+                    $employee
+                );
+            }
+
             $employee->fill([
-                ...Arr::except($attributes, ['department', 'position']),
+                ...$changes,
                 'department_id' => $department->getKey(),
                 'position_id' => $position->getKey(),
             ]);
@@ -150,10 +165,63 @@ class EmployeeService
         return [$department, $position];
     }
 
+    private function resolveEmployeeAccountId(mixed $publicId, User $actor, ?Employee $employee = null): ?int
+    {
+        if ($publicId === null || $publicId === '') {
+            return null;
+        }
+
+        if (! is_string($publicId) || ! Str::isUlid($publicId)) {
+            throw ValidationException::withMessages([
+                'user_public_id' => 'Choose a valid Employee account.',
+            ]);
+        }
+
+        $account = User::query()
+            ->where('public_id', $publicId)
+            ->where('company_id', $actor->company_id)
+            ->where('is_active', true)
+            ->whereHas('roles', fn ($query) => $query
+                ->where('name', 'employee')
+                ->where('guard_name', 'web'))
+            ->lockForUpdate()
+            ->first();
+
+        if (! $account) {
+            throw ValidationException::withMessages([
+                'user_public_id' => 'Choose an active Employee account from your company.',
+            ]);
+        }
+
+        if ($employee?->user_id !== null
+            && (string) $employee->user_id !== (string) $account->getKey()) {
+            throw ValidationException::withMessages([
+                'user_public_id' => 'An employee account cannot be replaced after it has been linked.',
+            ]);
+        }
+
+        $linkedEmployee = Employee::query()
+            ->where('user_id', $account->getKey())
+            ->when(
+                $employee !== null,
+                fn ($query) => $query->where('id', '!=', $employee->getKey())
+            )
+            ->exists();
+
+        if ($linkedEmployee) {
+            throw ValidationException::withMessages([
+                'user_public_id' => 'This Employee account is already linked to another profile.',
+            ]);
+        }
+
+        return (int) $account->getKey();
+    }
+
     private function auditSnapshot(Employee $employee): array
     {
         return [
             'employee_no' => $employee->employee_no,
+            'user_id' => $employee->user_id,
             'name' => $employee->name,
             'birthdate' => '[redacted]',
             'contact' => '[redacted]',

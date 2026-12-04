@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreUpdateEmployeeRequest;
 use App\Models\Employee;
+use App\Models\User;
 use App\Services\EmployeeService;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -41,12 +43,13 @@ class EmployeeController extends Controller
         return view('employees.index', compact('employees', 'search'));
     }
 
-    public function create(): View
+    public function create(Request $request): View
     {
         $this->authorize('create', Employee::class);
 
         return view('employees.form', [
             'employee' => new Employee,
+            'employeeAccounts' => $this->employeeAccounts($request->user()),
             'isEditing' => false,
         ]);
     }
@@ -62,16 +65,35 @@ class EmployeeController extends Controller
             ->with('status', 'Employee profile created and is pending Finance activation.');
     }
 
-    public function edit(Employee $employee): View
+    public function edit(Request $request, Employee $employee): View
     {
         $this->authorize('update', $employee);
 
-        $employee->load(['department', 'position']);
+        $employee->load(['department', 'position', 'user']);
 
         return view('employees.form', [
             'employee' => $employee,
+            'employeeAccounts' => $this->employeeAccounts($request->user(), $employee),
             'isEditing' => true,
         ]);
+    }
+
+    public function ownProfile(Request $request): View
+    {
+        $user = $request->user();
+        abort_unless($user->hasRole('employee'), 403);
+
+        $employee = Employee::query()
+            ->with(['department', 'position'])
+            ->where('company_id', $user->company_id)
+            ->where('user_id', $user->getKey())
+            ->first();
+
+        if ($employee) {
+            $this->authorize('view', $employee);
+        }
+
+        return view('employees.self-profile', compact('employee'));
     }
 
     public function update(
@@ -94,5 +116,24 @@ class EmployeeController extends Controller
         return redirect()
             ->route('employees.index')
             ->with('status', 'Employee profile activated.');
+    }
+
+    private function employeeAccounts(User $actor, ?Employee $employee = null): Collection
+    {
+        return User::query()
+            ->where('company_id', $actor->company_id)
+            ->where('is_active', true)
+            ->whereHas('roles', fn ($query) => $query
+                ->where('name', 'employee')
+                ->where('guard_name', 'web'))
+            ->where(function ($query) use ($employee): void {
+                $query->whereDoesntHave('employee');
+
+                if ($employee?->user_id !== null) {
+                    $query->orWhere('id', $employee->user_id);
+                }
+            })
+            ->orderBy('name')
+            ->get(['public_id', 'name', 'email']);
     }
 }

@@ -7,7 +7,7 @@
     <title>Sign in · PayTrust</title>
     <link rel="icon" type="image/svg+xml" href="{{ asset('images/paytrust-app-icon.svg') }}">
     <link rel="apple-touch-icon" href="{{ asset('images/paytrust-app-icon-192.png') }}">
-    @vite(['resources/css/app.css', 'resources/js/app.js', 'resources/js/cookie-notice.js'])
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
     @if (config('turnstile.enabled') && filled(config('turnstile.site_key')))
         <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
     @endif
@@ -26,22 +26,32 @@
             <h1 id="login-title">Welcome back</h1>
             <p class="auth-description">Sign in to continue to your organization’s workspace.</p>
 
-            @if ($errors->any())
-                <div class="auth-alert" role="alert">{{ $errors->first() }}</div>
-            @endif
+            <div class="auth-alert"
+                 role="alert"
+                 data-auth-login-error
+                 @if (! $errors->any()) hidden @endif>{{ $errors->first() }}</div>
 
             <form method="POST"
                   action="{{ route('login') }}"
                   class="auth-form"
                   data-auth-login-form
                   data-turnstile-required="{{ $turnstileRequired ? 'true' : 'false' }}"
-                  data-turnstile-configured="{{ $turnstileConfigured ? 'true' : 'false' }}">
+                  data-turnstile-configured="{{ $turnstileConfigured ? 'true' : 'false' }}"
+                  data-two-factor-url="{{ route('two-factor.login') }}"
+                  data-dashboard-url="{{ route('dashboard') }}"
+                  data-success-url="{{ session('url.intended', route('dashboard')) }}">
                 @csrf
                 <label for="email">Work email</label>
-                <input class="auth-input" id="email" name="email" type="email" value="{{ old('email') }}" autocomplete="username" required autofocus>
+                <input class="auth-input" id="email" name="email" type="email" value="{{ old('email') }}" autocomplete="username" required autofocus @error('email') aria-invalid="true" @enderror>
 
                 <label for="password">Password</label>
-                <input class="auth-input" id="password" name="password" type="password" autocomplete="current-password" required>
+                <div class="password-field">
+                    <input class="auth-input" id="password" name="password" type="password" autocomplete="current-password" required @error('email') aria-invalid="true" @enderror>
+                    <button class="password-toggle" type="button" aria-controls="password" aria-label="Show password" aria-pressed="false" data-password-toggle data-show-label="Show password" data-hide-label="Hide password" hidden>
+                        <svg viewBox="0 0 24 24" aria-hidden="true" data-password-icon="show"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.5"/></svg>
+                        <svg viewBox="0 0 24 24" aria-hidden="true" data-password-icon="hide" hidden><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.5"/><path d="m3 3 18 18"/></svg>
+                    </button>
+                </div>
 
                 <label class="auth-checkbox">
                     <input type="checkbox" name="remember" value="1">
@@ -74,10 +84,10 @@
             <p class="auth-footnote">
                 Account access is managed by your PayTrust administrator.
                 Read our <a href="{{ route('privacy-policy') }}">Privacy Policy</a> and
-                <a href="{{ route('terms-of-service') }}">Terms of Service</a>.
+                <a href="{{ route('terms-of-service') }}">Terms of Service</a> and
+                <a href="{{ route('cookie-policy') }}">Cookie Policy</a>.
             </p>
         </section>
     </main>
-    @include('partials.cookie-notice')
 </body>
 </html>

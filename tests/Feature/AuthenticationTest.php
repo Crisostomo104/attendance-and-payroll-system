@@ -43,7 +43,9 @@ class AuthenticationTest extends TestCase
             ->assertOk()
             ->assertSee('Welcome back')
             ->assertSee('paytrust-logo-horizontal-tagline.svg')
-            ->assertSee('paytrust-app-icon.svg');
+            ->assertSee('paytrust-app-icon.svg')
+            ->assertSee('Cookie Policy')
+            ->assertDontSee('Cookies for sign-in and security');
 
         $this->actingAs(User::factory()->create())
             ->get(route('password.confirm'))
@@ -89,6 +91,18 @@ class AuthenticationTest extends TestCase
             ->assertDontSee('value="'.$password.'"', false);
     }
 
+    public function test_json_sign_in_failure_returns_validation_errors_without_redirecting(): void
+    {
+        config(['turnstile.enabled' => false]);
+
+        $this->postJson(route('login'), [
+            'email' => 'person@example.test',
+            'password' => 'Incorrect-Password-123',
+        ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('email');
+    }
+
     public function test_successful_sign_in_requires_two_factor_setup_before_dashboard_access(): void
     {
         $user = User::factory()->create([
@@ -108,6 +122,93 @@ class AuthenticationTest extends TestCase
 
         $this->get(route('security.two-factor.setup'))
             ->assertRedirect(route('password.confirm'));
+    }
+
+    public function test_each_supported_role_can_sign_in_with_its_own_account(): void
+    {
+        config(['turnstile.enabled' => false]);
+        $this->seed(RolePermissionSeeder::class);
+
+        $roles = [
+            'employee',
+            'supervisor',
+            'hr_officer',
+            'payroll_officer',
+            'finance_approver',
+            'it_admin',
+            'auditor',
+            'system_admin',
+            'hr_manager',
+        ];
+        $dashboardTitles = [
+            'employee' => 'Employee dashboard',
+            'supervisor' => 'Supervisor dashboard',
+            'hr_officer' => 'HR Officer dashboard',
+            'payroll_officer' => 'Payroll Officer dashboard',
+            'finance_approver' => 'Finance Approver dashboard',
+            'it_admin' => 'IT Admin dashboard',
+            'auditor' => 'Auditor dashboard',
+            'system_admin' => 'System Admin dashboard',
+            'hr_manager' => 'HR Manager dashboard',
+        ];
+        $dashboardThemes = [
+            'employee' => 'employee',
+            'supervisor' => 'supervisor',
+            'hr_officer' => 'hr_officer',
+            'payroll_officer' => 'payroll_officer',
+            'finance_approver' => 'finance_approver',
+            'it_admin' => 'it_admin',
+            'auditor' => 'auditor',
+            'system_admin' => 'system_admin',
+            'hr_manager' => 'hr_manager',
+        ];
+
+        foreach ($roles as $role) {
+            $password = 'A-Strong-Password-123';
+            $user = User::factory()->create([
+                'email' => "{$role}@example.test",
+                'password' => $password,
+            ]);
+            $user->assignRole($role);
+
+            $this->assertSame([$role], $user->getRoleNames()->all());
+
+            $this->post(route('login'), [
+                'email' => $user->email,
+                'password' => $password,
+            ])
+                ->assertRedirect(route('dashboard'));
+
+            $this->assertAuthenticatedAs($user);
+
+            $user->forceFill([
+                'two_factor_secret' => encrypt('JBSWY3DPEHPK3PXP'),
+                'two_factor_recovery_codes' => encrypt('[]'),
+                'two_factor_confirmed_at' => now(),
+            ])->save();
+            $this->actingAs($user->fresh());
+
+            $this->get(route('dashboard'))
+                ->assertOk()
+                ->assertSee($dashboardTitles[$role])
+                ->assertSee("dashboard-theme--{$dashboardThemes[$role]}", false);
+
+            if (in_array($role, ['hr_officer', 'hr_manager', 'finance_approver'], true)) {
+                $this->get(route('employees.index'))->assertOk();
+            } else {
+                $this->get(route('employees.index'))->assertForbidden();
+            }
+
+            if ($role === 'employee') {
+                $this->get(route('employees.self-profile'))->assertOk();
+            } else {
+                $this->get(route('employees.self-profile'))->assertForbidden();
+            }
+
+            $this->post(route('logout'))
+                ->assertRedirect(route('login'));
+            $this->assertGuest();
+        }
     }
 
     public function test_two_factor_enabled_accounts_are_challenged_before_sign_in(): void

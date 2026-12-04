@@ -3,8 +3,11 @@
 namespace App\Http\Requests;
 
 use App\Models\Employee;
+use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class StoreUpdateEmployeeRequest extends FormRequest
 {
@@ -29,6 +32,7 @@ class StoreUpdateEmployeeRequest extends FormRequest
 
         return [
             'employee_no' => ['required', 'string', 'max:50', $employeeNo],
+            'user_public_id' => ['nullable', 'string', 'ulid', Rule::exists('users', 'public_id')],
             'name' => ['required', 'string', 'max:255'],
             'birthdate' => ['required', 'date', 'before_or_equal:today'],
             'contact' => ['required', 'string', 'max:255'],
@@ -37,6 +41,66 @@ class StoreUpdateEmployeeRequest extends FormRequest
             'position' => ['required', 'string', 'max:100'],
             'employment_type' => ['required', 'string', 'max:50'],
             'hire_date' => ['required', 'date'],
+        ];
+    }
+
+    public function after(): array
+    {
+        return [
+            function (Validator $validator): void {
+                $publicId = $this->input('user_public_id');
+                $actor = $this->user();
+
+                if (! is_string($publicId) || ! Str::isUlid($publicId) || ! $actor) {
+                    return;
+                }
+
+                $account = User::query()
+                    ->where('public_id', $publicId)
+                    ->where('company_id', $actor->company_id)
+                    ->where('is_active', true)
+                    ->whereHas('roles', fn ($query) => $query
+                        ->where('name', 'employee')
+                        ->where('guard_name', 'web'))
+                    ->first();
+
+                if (! $account) {
+                    $validator->errors()->add(
+                        'user_public_id',
+                        'Choose an active Employee account from your company.'
+                    );
+
+                    return;
+                }
+
+                $employee = $this->route('employee');
+
+                if ($employee instanceof Employee
+                    && $employee->user_id !== null
+                    && (string) $employee->user_id !== (string) $account->getKey()) {
+                    $validator->errors()->add(
+                        'user_public_id',
+                        'An employee account cannot be replaced after it has been linked.'
+                    );
+
+                    return;
+                }
+
+                $linkedEmployee = Employee::query()
+                    ->where('user_id', $account->getKey())
+                    ->when(
+                        $employee instanceof Employee,
+                        fn ($query) => $query->where('id', '!=', $employee->getKey())
+                    )
+                    ->exists();
+
+                if ($linkedEmployee) {
+                    $validator->errors()->add(
+                        'user_public_id',
+                        'This Employee account is already linked to another profile.'
+                    );
+                }
+            },
         ];
     }
 }

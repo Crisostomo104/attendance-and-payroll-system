@@ -22,7 +22,7 @@ class LegalPagesTest extends TestCase
         }
     }
 
-    public function test_cookie_notice_and_policy_links_are_available_without_a_consent_checkbox(): void
+    public function test_cookie_notice_stays_on_public_landing_and_login_keeps_a_policy_link(): void
     {
         $this->get(route('landing'))
             ->assertOk()
@@ -34,7 +34,8 @@ class LegalPagesTest extends TestCase
             ->assertOk()
             ->assertSee(route('privacy-policy'), false)
             ->assertSee(route('terms-of-service'), false)
-            ->assertSee('Cookies for sign-in and security')
+            ->assertSee(route('cookie-policy'), false)
+            ->assertDontSee('Cookies for sign-in and security')
             ->assertDontSee('name="consent"', false);
     }
 }
