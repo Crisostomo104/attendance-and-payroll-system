@@ -200,3 +200,12 @@ if (timeoutDialog instanceof HTMLDialogElement) {
 
     resetIdleTimer();
 }
+
+const notifyDropdown = document.querySelector('.topbar-notify-dropdown');
+if (notifyDropdown instanceof HTMLDetailsElement) {
+    document.addEventListener('click', (event) => {
+        if (notifyDropdown.open && event.target instanceof Node && !notifyDropdown.contains(event.target)) {
+            notifyDropdown.open = false;
+        }
+    });
+}

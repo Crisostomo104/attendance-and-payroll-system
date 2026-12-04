@@ -19,6 +19,30 @@
         ->take(2)
         ->map(fn (string $part): string => mb_strtoupper(mb_substr($part, 0, 1)))
         ->implode('');
+
+    $notifications = [];
+    if (! $authUser->hasCompleteProfile()) {
+        $notifications[] = [
+            'title' => 'Complete your My Profile',
+            'body' => 'Upload your ID photo and contact details for verification.',
+            'url' => route('employees.self-profile'),
+        ];
+    }
+    if ($authUser->hasRole('hr_officer')) {
+        $pendingIds = \Illuminate\Support\Facades\DB::table('id_card_requests')
+            ->where('company_id', $authUser->company_id)
+            ->where('status', 'pending')
+            ->count();
+        if ($pendingIds > 0) {
+            $notifications[] = [
+                'title' => "{$pendingIds} pending Company ID request(s)",
+                'body' => 'Open ID Maker to review and print ID cards.',
+                'url' => route('id-maker.index'),
+            ];
+        }
+    }
+    $notifCount = count($notifications);
+    $isDirectoryRoute = request()->routeIs('employees.index', 'employees.create', 'employees.edit', 'employees.qr.*');
 @endphp
 <body class="editorial-dashboard">
     <div class="app-layout">
@@ -41,60 +65,38 @@
                 <a class="nav-link {{ request()->routeIs('employees.self-profile') ? 'is-active' : '' }}" href="{{ route('employees.self-profile') }}" @if (request()->routeIs('employees.self-profile')) aria-current="page" @endif>
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-1.5a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4V21"/><circle cx="12" cy="7.5" r="4"/></svg>
                     <span>My profile</span>
-                    @unless (auth()->user()->hasCompleteProfile())
+                    @unless ($authUser->hasCompleteProfile())
                         <small class="nav-badge-warn">SETUP</small>
                     @endunless
                 </a>
 
-                <p class="nav-label nav-label-spaced">PEOPLE OPERATIONS</p>
-                @can('viewAny', App\Models\Employee::class)
-                    <a class="nav-link {{ request()->routeIs('employees.*') ? 'is-active' : '' }}" href="{{ route('employees.index') }}" @if (request()->routeIs('employees.*')) aria-current="page" @endif>
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20"/><circle cx="10" cy="7.5" r="3.5"/><path d="M16 4.2a3.5 3.5 0 0 1 0 6.6M17 15h.5a3.5 3.5 0 0 1 3.5 3.5V20"/></svg>
-                        <span>Employee directory</span>
-                    </a>
-                @else
-                    <span class="nav-link is-disabled" aria-disabled="true" title="Employee directory access is limited to HR and Finance">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20"/><circle cx="10" cy="7.5" r="3.5"/><path d="M16 4.2a3.5 3.5 0 0 1 0 6.6M17 15h.5a3.5 3.5 0 0 1 3.5 3.5V20"/></svg>
-                        <span>Employee directory</span><small>HR / FINANCE</small>
-                    </span>
+                @canany(['viewAny', 'create'], App\Models\Employee::class)
+                    <p class="nav-label nav-label-spaced">PEOPLE OPERATIONS</p>
+                    @can('viewAny', App\Models\Employee::class)
+                        <a class="nav-link {{ $isDirectoryRoute ? 'is-active' : '' }}" href="{{ route('employees.index') }}" @if ($isDirectoryRoute) aria-current="page" @endif>
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20"/><circle cx="10" cy="7.5" r="3.5"/><path d="M16 4.2a3.5 3.5 0 0 1 0 6.6M17 15h.5a3.5 3.5 0 0 1 3.5 3.5V20"/></svg>
+                            <span>Employee directory</span>
+                        </a>
+                    @endcan
+                    @can('create', App\Models\Employee::class)
+                        <a class="nav-link {{ request()->routeIs('departments.*', 'positions.*') ? 'is-active' : '' }}" href="{{ route('departments.index') }}" @if (request()->routeIs('departments.*', 'positions.*')) aria-current="page" @endif>
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6 20V7l6-3 6 3v13M10 11h4M10 15h4"/></svg>
+                            <span>Departments</span>
+                        </a>
+                        <a class="nav-link {{ request()->routeIs('attendance.*') ? 'is-active' : '' }}" href="{{ route('attendance.index') }}" @if (request()->routeIs('attendance.*')) aria-current="page" @endif>
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></svg>
+                            <span>Attendance</span>
+                        </a>
+                        <a class="nav-link {{ request()->routeIs('id-maker.*') ? 'is-active' : '' }}" href="{{ route('id-maker.index') }}" @if (request()->routeIs('id-maker.*')) aria-current="page" @endif>
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M6.5 16c.6-1.4 1.6-2 2.5-2s1.9.6 2.5 2M14 10h4M14 13h4"/></svg>
+                            <span>ID Maker</span>
+                        </a>
+                        <a class="nav-link {{ request()->routeIs('kiosk.*') ? 'is-active' : '' }}" href="{{ route('kiosk.show') }}">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7V4h3M17 4h3v3M4 17v3h3M17 20h3v-3M8 8h3v3H8zM13 8h3v3h-3zM8 13h3v3H8zM13 13h3v3h-3z"/></svg>
+                            <span>QR Kiosk</span>
+                        </a>
+                    @endcan
                 @endcanany
-                @can('create', App\Models\Employee::class)
-                    <a class="nav-link {{ request()->routeIs('departments.*') ? 'is-active' : '' }}" href="{{ route('departments.index') }}" @if (request()->routeIs('departments.*')) aria-current="page" @endif>
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M6 20V7l6-3 6 3v13M10 11h4M10 15h4"/></svg>
-                        <span>Departments</span>
-                    </a>
-                    <a class="nav-link {{ request()->routeIs('attendance.*') ? 'is-active' : '' }}" href="{{ route('attendance.index') }}" @if (request()->routeIs('attendance.*')) aria-current="page" @endif>
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></svg>
-                        <span>Attendance</span>
-                    </a>
-                    <a class="nav-link {{ request()->routeIs('id-maker.*') ? 'is-active' : '' }}" href="{{ route('id-maker.index') }}" @if (request()->routeIs('id-maker.*')) aria-current="page" @endif>
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M6.5 16c.6-1.4 1.6-2 2.5-2s1.9.6 2.5 2M14 10h4M14 13h4"/></svg>
-                        <span>ID Maker</span>
-                    </a>
-                    <a class="nav-link {{ request()->routeIs('kiosk.*') ? 'is-active' : '' }}" href="{{ route('kiosk.show') }}">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7V4h3M17 4h3v3M4 17v3h3M17 20h3v-3M8 8h3v3H8zM13 8h3v3h-3zM8 13h3v3H8zM13 13h3v3h-3z"/></svg>
-                        <span>QR Kiosk</span>
-                    </a>
-                @else
-                    <span class="nav-link is-disabled" aria-disabled="true" title="Attendance is not available yet">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></svg>
-                        <span>Attendance</span><small>SOON</small>
-                    </span>
-                @endcan
-                <span class="nav-link is-disabled" aria-disabled="true" title="Requests are not available yet">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h7l4 4V20a.5.5 0 0 1-.5.5h-11A1.5 1.5 0 0 1 5 19V5a1.5 1.5 0 0 1 1.5-1.5Z"/><path d="M14 3.5V8h4M8.5 12h7M8.5 16h7"/></svg>
-                    <span>Requests</span><small>SOON</small>
-                </span>
-
-                <p class="nav-label nav-label-spaced">FINANCE</p>
-                <span class="nav-link is-disabled" aria-disabled="true" title="Payroll is not available yet">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M3.5 9h17M7.5 14h3"/></svg>
-                    <span>Payroll</span><small>SOON</small>
-                </span>
-                <span class="nav-link is-disabled" aria-disabled="true" title="Reports are not available yet">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5h16M6.5 16V10m5.5 6V5m5.5 11v-4"/></svg>
-                    <span>Reports</span><small>SOON</small>
-                </span>
             </nav>
 
             <div class="sidebar-bottom">
@@ -113,12 +115,30 @@
                         <strong data-topbar-clock>{{ now('Asia/Manila')->format('H:i:s') }}</strong>
                         <span data-topbar-date>{{ now('Asia/Manila')->format('l, F j, Y') }}</span>
                     </div>
-                    <a class="icon-button topbar-bell" href="{{ route('employees.self-profile') }}" aria-label="{{ $authUser->hasCompleteProfile() ? 'Notifications' : 'Profile setup required' }}" title="{{ $authUser->hasCompleteProfile() ? 'Account verified' : 'Complete My Profile & upload ID photo' }}">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4"/></svg>
-                        @unless ($authUser->hasCompleteProfile())
-                            <span class="topbar-bell-badge" aria-hidden="true">1</span>
-                        @endunless
-                    </a>
+
+                    <details class="topbar-notify-dropdown">
+                        <summary class="icon-button topbar-bell" aria-label="Notifications ({{ $notifCount }})">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4"/></svg>
+                            @if ($notifCount > 0)
+                                <span class="topbar-bell-badge" aria-hidden="true">{{ $notifCount }}</span>
+                            @endif
+                        </summary>
+                        <div class="topbar-notify-menu" role="region" aria-label="Notifications">
+                            <div class="topbar-notify-header">
+                                <strong>Notifications</strong>
+                                <span>{{ $notifCount }} unread</span>
+                            </div>
+                            @forelse ($notifications as $item)
+                                <a class="topbar-notify-item" href="{{ $item['url'] }}">
+                                    <strong>{{ $item['title'] }}</strong>
+                                    <span>{{ $item['body'] }}</span>
+                                </a>
+                            @empty
+                                <p class="topbar-notify-empty">You are all caught up.</p>
+                            @endforelse
+                        </div>
+                    </details>
+
                     <a class="topbar-avatar-link" href="{{ route('employees.self-profile') }}" title="My profile ({{ $authUser->name }})">
                         @if ($authUser->hasIdPhoto())
                             <img class="topbar-avatar-img" src="{{ route('profile.photo', $authUser) }}" alt="{{ $authUser->name }}">
@@ -135,24 +155,17 @@
                         <nav id="workspace-mobile-navigation" aria-label="Mobile navigation">
                             <a class="nav-link {{ request()->routeIs('dashboard') ? 'is-active' : '' }}" href="{{ route('dashboard') }}" @if (request()->routeIs('dashboard')) aria-current="page" @endif>Overview</a>
                             <a class="nav-link {{ request()->routeIs('employees.self-profile') ? 'is-active' : '' }}" href="{{ route('employees.self-profile') }}" @if (request()->routeIs('employees.self-profile')) aria-current="page" @endif>
-                                My profile @unless(auth()->user()->hasCompleteProfile()) <small class="nav-badge-warn">SETUP</small> @endunless
+                                My profile @unless($authUser->hasCompleteProfile()) <small class="nav-badge-warn">SETUP</small> @endunless
                             </a>
                             @can('viewAny', App\Models\Employee::class)
-                                <a class="nav-link {{ request()->routeIs('employees.*') ? 'is-active' : '' }}" href="{{ route('employees.index') }}" @if (request()->routeIs('employees.*')) aria-current="page" @endif>Employee directory</a>
-                            @else
-                                <span class="nav-link is-disabled" aria-disabled="true">Employee directory <small>HR / FINANCE</small></span>
-                            @endcanany
-                            @can('create', App\Models\Employee::class)
-                                <a class="nav-link {{ request()->routeIs('departments.*') ? 'is-active' : '' }}" href="{{ route('departments.index') }}" @if (request()->routeIs('departments.*')) aria-current="page" @endif>Departments</a>
-                                <a class="nav-link {{ request()->routeIs('attendance.*') ? 'is-active' : '' }}" href="{{ route('attendance.index') }}" @if (request()->routeIs('attendance.*')) aria-current="page" @endif>Attendance</a>
-                                <a class="nav-link {{ request()->routeIs('id-maker.*') ? 'is-active' : '' }}" href="{{ route('id-maker.index') }}" @if (request()->routeIs('id-maker.*')) aria-current="page" @endif>ID Maker</a>
-                                <a class="nav-link {{ request()->routeIs('kiosk.*') ? 'is-active' : '' }}" href="{{ route('kiosk.show') }}">QR Kiosk</a>
-                            @else
-                                <span class="nav-link is-disabled" aria-disabled="true">Attendance <small>SOON</small></span>
+                                <a class="nav-link {{ $isDirectoryRoute ? 'is-active' : '' }}" href="{{ route('employees.index') }}" @if ($isDirectoryRoute) aria-current="page" @endif>Employee directory</a>
                             @endcan
-                            <span class="nav-link is-disabled" aria-disabled="true">Requests <small>SOON</small></span>
-                            <span class="nav-link is-disabled" aria-disabled="true">Payroll <small>SOON</small></span>
-                            <span class="nav-link is-disabled" aria-disabled="true">Reports <small>SOON</small></span>
+                            @can('create', App\Models\Employee::class)
+                                <a class="nav-link {{ request()->routeIs('departments.*', 'positions.*') ? 'is-active' : '' }}" href="{{ route('departments.index') }}">Departments</a>
+                                <a class="nav-link {{ request()->routeIs('attendance.*') ? 'is-active' : '' }}" href="{{ route('attendance.index') }}">Attendance</a>
+                                <a class="nav-link {{ request()->routeIs('id-maker.*') ? 'is-active' : '' }}" href="{{ route('id-maker.index') }}">ID Maker</a>
+                                <a class="nav-link {{ request()->routeIs('kiosk.*') ? 'is-active' : '' }}" href="{{ route('kiosk.show') }}">QR Kiosk</a>
+                            @endcan
                         </nav>
                     </details>
                 </div>
