@@ -81,21 +81,21 @@
                 <div class="pt-step-grid">
                     <article class="pt-step">
                         <span class="pt-step-number">01</span>
+                        <small>Available in preview</small>
                         <strong>Set up your people</strong>
                         <p>HR creates employee profiles, assigns roles, and links accounts with clear access.</p>
-                        <small>Available in preview</small>
                     </article>
                     <article class="pt-step">
                         <span class="pt-step-number">02</span>
+                        <small>Planned</small>
                         <strong>Connect the work</strong>
                         <p>Attendance and requests feed into one review flow before anything reaches payroll.</p>
-                        <small>Planned</small>
                     </article>
                     <article class="pt-step">
                         <span class="pt-step-number">03</span>
+                        <small>Planned</small>
                         <strong>Prepare payroll</strong>
                         <p>Verified rules and approvals drive preparation, never guessed amounts.</p>
-                        <small>Planned</small>
                     </article>
                 </div>
             </div>
