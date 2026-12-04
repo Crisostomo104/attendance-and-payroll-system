@@ -67,7 +67,7 @@
                         <div class="employee-field">
                             <label for="user_public_id">Or link existing Employee account <span>Optional</span></label>
                             <select class="auth-input" id="user_public_id" name="user_public_id">
-                                <option value="">Create New...</option>
+                                <option value="">Create New or Leave Unlinked</option>
                                 @foreach ($employeeAccounts as $account)
                                     <option value="{{ $account->public_id }}" data-email="{{ $account->email }}" @selected(old('user_public_id') === $account->public_id)>
                                         {{ $account->name }} ({{ $account->email }})
@@ -85,7 +85,7 @@
                             <input class="auth-input" value="{{ $employee->user->email }}" readonly>
                         @elseif ($employeeAccounts->isNotEmpty())
                             <select class="auth-input" id="user_public_id" name="user_public_id">
-                                <option value="">Create New...</option>
+                                <option value="">Create New or Leave Unlinked</option>
                                 @foreach ($employeeAccounts as $account)
                                     <option value="{{ $account->public_id }}" data-email="{{ $account->email }}" @selected(old('user_public_id') === $account->public_id)>
                                         {{ $account->name }} ({{ $account->email }})
