@@ -93,8 +93,8 @@
 
         <section class="pt-section" id="platform" aria-labelledby="platform-title">
             <div class="landing-container">
-                <p class="pt-eyebrow">THE PLATFORM</p>
-                <h2 id="platform-title">One steady foundation for everyday operations.</h2>
+                <p class="pt-eyebrow">FEATURES</p>
+                <h2 id="platform-title">Features for everyday operations.</h2>
                 <p class="pt-lede">These workflows are on the roadmap, not yet available in this preview. Each will arrive with clear controls and an honest view of what is ready.</p>
 
                 <div class="pt-card-grid">
