@@ -2218,7 +2218,7 @@ summary:focus-visible,
 
 .landing-document {
     scroll-behavior: smooth;
-    scroll-padding-top: 96px;
+    scroll-padding-top: 0;
 }
 
 .landing-container {
@@ -4156,4 +4156,8 @@ summary:focus-visible,
 .pt-section,
 .pt-split {
     padding: 24px 0;
+}
+
+.pt-split-grid {
+    align-items: start;
 }
