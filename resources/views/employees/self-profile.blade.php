@@ -103,8 +103,8 @@
                                type="tel"
                                inputmode="numeric"
                                autocomplete="tel"
-                               pattern="[0-9]{4}-[0-9]{3}-[0-9]{4}"
-                               placeholder="1234-567-8901"
+                               pattern="09[0-9]{2}-[0-9]{3}-[0-9]{4}"
+                               placeholder="0912-345-6789"
                                value="{{ old('phone', $user->phone ?? $employee?->contact) }}"
                                maxlength="13"
                                data-phone-mask

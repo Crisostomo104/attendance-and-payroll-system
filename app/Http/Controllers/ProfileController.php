@@ -40,7 +40,7 @@ class ProfileController extends Controller
         $user = $request->user();
 
         $validated = $request->validate([
-            'phone' => ['required', 'string', 'regex:/^[0-9]{4}-[0-9]{3}-[0-9]{4}$/'],
+            'phone' => ['required', 'string', 'regex:/^09[0-9]{2}-[0-9]{3}-[0-9]{4}$/'],
             'birthdate' => ['required', 'date', 'before_or_equal:today'],
             'address' => ['nullable', 'string', 'max:1000'],
             'id_photo' => [

@@ -56,7 +56,7 @@ class ProfileAndIdMakerTest extends TestCase
         $user = $this->createUserWithRole('employee', (string) Str::ulid());
         $pngContent = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgWJ9awAAAABJRU5ErkJggg==');
 
-        foreach (['09171234567', '09AB-123-4567', '0917-12-4567', '０９１７-123-4567'] as $phone) {
+        foreach (['09171234567', '09AB-123-4567', '0917-12-4567', '０９１７-123-4567', '0812-345-6789'] as $phone) {
             $this->actingAs($user)
                 ->put(route('profile.update'), [
                     'phone' => $phone,
