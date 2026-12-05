@@ -97,7 +97,18 @@
                 <div class="employee-form-grid">
                     <div class="employee-field">
                         <label for="phone">Contact number <span class="required-asterisk" aria-hidden="true">*</span></label>
-                        <input class="auth-input" id="phone" name="phone" value="{{ old('phone', $user->phone ?? $employee?->contact) }}" maxlength="40" required>
+                        <input class="auth-input"
+                               id="phone"
+                               name="phone"
+                               type="tel"
+                               inputmode="numeric"
+                               autocomplete="tel"
+                               pattern="[0-9]{4}-[0-9]{3}-[0-9]{4}"
+                               placeholder="1234-567-8901"
+                               value="{{ old('phone', $user->phone ?? $employee?->contact) }}"
+                               maxlength="13"
+                               data-phone-mask
+                               required>
                     </div>
                     <div class="employee-field">
                         <label for="birthdate">Date of birth <span class="required-asterisk" aria-hidden="true">*</span></label>

@@ -35,7 +35,7 @@ class ProfileAndIdMakerTest extends TestCase
 
             $this->actingAs($user)
                 ->put(route('profile.update'), [
-                    'phone' => '09171234567',
+                    'phone' => '0917-123-4567',
                     'birthdate' => '1996-05-15',
                     'address' => 'Manila',
                     'id_photo' => UploadedFile::fake()->createWithContent('id.png', $pngContent),
@@ -44,7 +44,26 @@ class ProfileAndIdMakerTest extends TestCase
 
             $user->refresh();
             $this->assertTrue($user->hasCompleteProfile());
+            $this->assertSame('0917-123-4567', $user->phone);
             Storage::disk('local')->assertExists($user->id_photo_path);
+        }
+    }
+
+    public function test_profile_phone_requires_eleven_ascii_digits_in_the_display_format(): void
+    {
+        Storage::fake('local');
+        $this->seed(RolePermissionSeeder::class);
+        $user = $this->createUserWithRole('employee', (string) Str::ulid());
+        $pngContent = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgWJ9awAAAABJRU5ErkJggg==');
+
+        foreach (['09171234567', '09AB-123-4567', '0917-12-4567', '０９１７-123-4567'] as $phone) {
+            $this->actingAs($user)
+                ->put(route('profile.update'), [
+                    'phone' => $phone,
+                    'birthdate' => '1996-05-15',
+                    'id_photo' => UploadedFile::fake()->createWithContent('id.png', $pngContent),
+                ])
+                ->assertSessionHasErrors('phone');
         }
     }
 
@@ -93,7 +112,7 @@ class ProfileAndIdMakerTest extends TestCase
         // Upload photo & complete profile
         $this->actingAs($employeeUser)
             ->put(route('profile.update'), [
-                'phone' => '09178889999',
+                'phone' => '0917-888-9999',
                 'birthdate' => '1995-01-10',
                 'id_photo' => UploadedFile::fake()->createWithContent('juan.png', $pngContent),
             ])

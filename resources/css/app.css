@@ -5060,6 +5060,11 @@ summary:focus-visible,
     margin-left: 2px;
 }
 
+.employee-field label .required-asterisk,
+.name-preview-block label .required-asterisk {
+    color: #c8372d;
+}
+
 .name-parts-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));

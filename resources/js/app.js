@@ -37,6 +37,91 @@ document.addEventListener('input', (event) => {
     }
 }, true);
 
+const phoneInput = document.querySelector('[data-phone-mask]');
+
+if (phoneInput instanceof HTMLInputElement) {
+    const formatPhoneNumber = (value) => {
+        const digits = value.replace(/[^0-9]/g, '').slice(0, 11);
+
+        if (digits.length > 7) {
+            return `${digits.slice(0, 4)}-${digits.slice(4, 7)}-${digits.slice(7)}`;
+        }
+
+        if (digits.length > 4) {
+            return `${digits.slice(0, 4)}-${digits.slice(4)}`;
+        }
+
+        return digits;
+    };
+
+    const formatPhoneInput = () => {
+        const selectionStart = phoneInput.selectionStart ?? phoneInput.value.length;
+        const digitsBeforeCaret = phoneInput.value.slice(0, selectionStart).replace(/[^0-9]/g, '').length;
+        const formatted = formatPhoneNumber(phoneInput.value);
+        phoneInput.value = formatted;
+
+        let caretPosition = 0;
+        let digitCount = 0;
+
+        while (caretPosition < formatted.length && digitCount < digitsBeforeCaret) {
+            if (/[0-9]/.test(formatted[caretPosition])) {
+                digitCount++;
+            }
+
+            caretPosition++;
+        }
+
+        if ((digitsBeforeCaret === 4 || digitsBeforeCaret === 7) && formatted[caretPosition] === '-') {
+            caretPosition++;
+        }
+
+        phoneInput.setSelectionRange(caretPosition, caretPosition);
+    };
+
+    phoneInput.value = formatPhoneNumber(phoneInput.value);
+    phoneInput.addEventListener('beforeinput', (event) => {
+        const selectionStart = phoneInput.selectionStart ?? phoneInput.value.length;
+        const selectionEnd = phoneInput.selectionEnd ?? selectionStart;
+
+        if (
+            event.inputType === 'deleteContentBackward'
+            && selectionStart === selectionEnd
+            && phoneInput.value[selectionStart - 1] === '-'
+        ) {
+            event.preventDefault();
+            phoneInput.setRangeText('', selectionStart - 2, selectionStart - 1, 'start');
+            formatPhoneInput();
+            return;
+        }
+
+        if (
+            event.inputType === 'deleteContentForward'
+            && selectionStart === selectionEnd
+            && phoneInput.value[selectionStart] === '-'
+        ) {
+            event.preventDefault();
+            phoneInput.setRangeText('', selectionStart + 1, selectionStart + 2, 'start');
+            formatPhoneInput();
+            return;
+        }
+
+        if (event.inputType.startsWith('insert') && event.data !== null && /[^0-9]/.test(event.data)) {
+            event.preventDefault();
+        }
+    });
+    phoneInput.addEventListener('paste', (event) => {
+        event.preventDefault();
+
+        const pastedDigits = event.clipboardData?.getData('text').replace(/[^0-9]/g, '') ?? '';
+        const start = phoneInput.selectionStart ?? phoneInput.value.length;
+        const end = phoneInput.selectionEnd ?? start;
+
+        phoneInput.setRangeText(pastedDigits, start, end, 'end');
+        formatPhoneInput();
+    });
+    phoneInput.addEventListener('input', formatPhoneInput);
+}
+
 const passwordChangeForm = document.querySelector('[data-password-change-form]');
 
 if (passwordChangeForm instanceof HTMLFormElement) {
