@@ -56,7 +56,7 @@
                                 </div>
                                 <span class="employee-status employee-status-{{ $employee->status->value }}">{{ $employee->status->label() }}</span>
                             </div>
-                            <p class="employee-position">{{ $employee->department->name }} <span aria-hidden="true">·</span> {{ $employee->position->name }}</p>
+                            <p class="employee-position">{{ $employee->department_name }} <span aria-hidden="true">·</span> {{ $employee->position_name }}</p>
                             @can('view', $employee)
                                 <p class="employee-meta">{{ $employee->employment_type }} <span aria-hidden="true">·</span> Hired {{ $employee->hire_date->format('M j, Y') }}</p>
                             @endcan

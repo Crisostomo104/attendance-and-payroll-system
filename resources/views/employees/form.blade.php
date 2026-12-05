@@ -8,8 +8,8 @@
     $positionsByDepartment = $departments->mapWithKeys(fn ($dept) => [
         $dept->name => $dept->positions->pluck('name')->values()->all(),
     ]);
-    $selectedDepartment = old('department', $employee->department?->name);
-    $selectedPosition = old('position', $employee->position?->name);
+    $selectedDepartment = old('department', $employee->department_name);
+    $selectedPosition = old('position', $employee->position_name);
     $selectedEmploymentType = old('employment_type', $employee->employment_type);
     $employmentTypes = [
         'regular' => 'Regular',

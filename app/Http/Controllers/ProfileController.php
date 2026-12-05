@@ -19,7 +19,6 @@ class ProfileController extends Controller
     {
         $user = $request->user();
         $employee = Employee::query()
-            ->with(['department', 'position'])
             ->where('company_id', $user->company_id)
             ->where('user_id', $user->getKey())
             ->first();

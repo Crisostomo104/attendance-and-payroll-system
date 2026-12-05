@@ -15,7 +15,7 @@ class AuthenticationTest extends TestCase
     {
         $this->get(route('landing'))
             ->assertOk()
-            ->assertSee('Better workdays start with')
+            ->assertSee('People first')
             ->assertSee('Sign in')
             ->assertSee('href="'.route('login').'"', false)
             ->assertSee('paytrust-team-collaboration.jpg')
@@ -266,11 +266,7 @@ class AuthenticationTest extends TestCase
                 $this->get(route('employees.index'))->assertForbidden();
             }
 
-            if ($role === 'employee') {
-                $this->get(route('employees.self-profile'))->assertOk();
-            } else {
-                $this->get(route('employees.self-profile'))->assertForbidden();
-            }
+            $this->get(route('employees.self-profile'))->assertOk();
 
             $this->post(route('logout'))
                 ->assertRedirect(route('login'));

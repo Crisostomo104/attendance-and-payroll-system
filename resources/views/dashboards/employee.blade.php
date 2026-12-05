@@ -60,11 +60,11 @@
             <div class="emp-identity-meta">
                 <div class="emp-identity-item">
                     <span class="emp-identity-label">Department</span>
-                    <strong>{{ $employee->department->name }}</strong>
+                    <strong>{{ $employee->department_name }}</strong>
                 </div>
                 <div class="emp-identity-item">
                     <span class="emp-identity-label">Position</span>
-                    <strong>{{ $employee->position->name }}</strong>
+                    <strong>{{ $employee->position_name }}</strong>
                 </div>
                 <div class="emp-identity-item">
                     <span class="emp-identity-label">Employment type</span>
@@ -88,7 +88,7 @@
                 {{ $user->hasCompleteProfile() ? 'Verified' : 'Setup required' }}
             </p>
             <p class="metric-caption">
-                {{ $profileState === 'active' ? $employee->employee_no . ' · ' . $employee->department->name : 'Update details & photo in My Profile' }}
+                {{ $profileState === 'active' ? $employee->employee_no . ' · ' . $employee->department_name : 'Update details & photo in My Profile' }}
             </p>
         </article>
 

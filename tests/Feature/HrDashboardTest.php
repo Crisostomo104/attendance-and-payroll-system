@@ -2,9 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\Department;
 use App\Models\Employee;
-use App\Models\Position;
 use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -41,13 +39,6 @@ class HrDashboardTest extends TestCase
         $linkedEmployeeUser = $this->createUserWithRole('employee', $companyA);
         $this->createUserWithRole('employee', $companyA); // unlinked employee account
 
-        $dept = Department::query()->create(['company_id' => $companyA, 'name' => 'People Ops']);
-        $pos = Position::query()->create([
-            'company_id' => $companyA,
-            'department_id' => $dept->getKey(),
-            'name' => 'HR Specialist',
-        ]);
-
         $activeEmp = Employee::query()->create([
             'company_id' => $companyA,
             'employee_no' => 'PT-3001',
@@ -56,8 +47,6 @@ class HrDashboardTest extends TestCase
             'birthdate' => '1995-02-14',
             'contact' => '09171112222',
             'address' => 'Makati',
-            'department_id' => $dept->getKey(),
-            'position_id' => $pos->getKey(),
             'employment_type' => 'regular',
             'hire_date' => '2024-05-01',
             'status' => 'active',
@@ -65,42 +54,48 @@ class HrDashboardTest extends TestCase
             'activated_by' => $finance->getKey(),
         ]);
 
-        Employee::query()->create([
+        DB::table('employees')->where('id', $activeEmp->getKey())->update([
+            'department_name' => 'People Ops',
+            'position_name' => 'HR Specialist',
+        ]);
+
+        $pendingEmp = Employee::query()->create([
             'company_id' => $companyA,
             'employee_no' => 'PT-3002',
             'name' => 'Marco Cruz',
             'birthdate' => '1997-07-07',
             'contact' => '09173334444',
             'address' => 'Pasig',
-            'department_id' => $dept->getKey(),
-            'position_id' => $pos->getKey(),
             'employment_type' => 'probationary',
             'hire_date' => '2026-11-01',
             'status' => 'pending',
             'created_by' => $hr->getKey(),
         ]);
 
-        $otherDept = Department::query()->create(['company_id' => $companyB, 'name' => 'Other Co Dept']);
-        $otherPos = Position::query()->create([
-            'company_id' => $companyB,
-            'department_id' => $otherDept->getKey(),
-            'name' => 'Other Role',
+        DB::table('employees')->where('id', $pendingEmp->getKey())->update([
+            'department_name' => 'People Ops',
+            'position_name' => 'HR Specialist',
         ]);
 
-        Employee::query()->create([
+        $externalEmp = Employee::query()->create([
             'company_id' => $companyB,
             'employee_no' => 'PT-9999',
             'name' => 'Hidden External',
             'birthdate' => '1990-01-01',
             'contact' => '09175556666',
             'address' => 'Cebu',
-            'department_id' => $otherDept->getKey(),
-            'position_id' => $otherPos->getKey(),
             'employment_type' => 'regular',
             'hire_date' => '2023-01-01',
             'status' => 'active',
             'created_by' => $hr->getKey(),
         ]);
+
+        DB::table('employees')->where('id', $externalEmp->getKey())->update([
+            'department_name' => 'Other Co Dept',
+            'position_name' => 'Other Role',
+        ]);
+
+        $today = now('Asia/Manila')->toDateString();
 
         DB::table('requests')->insert([
             'public_id' => (string) Str::ulid(),
@@ -108,9 +103,14 @@ class HrDashboardTest extends TestCase
             'type' => 'sick_leave',
             'employee_id' => $activeEmp->getKey(),
             'filed_by' => $linkedEmployeeUser->getKey(),
-            'date_from' => now('Asia/Manila')->toDateString(),
+            'date_from' => $today,
+            'date_to' => $today,
             'hours' => 8.0,
+            'reason' => 'Medical check-up',
             'status' => 'pending',
+            'leave_type_name' => 'Sick Leave',
+            'leave_type_code' => 'SL',
+            'leave_type_is_active' => true,
             'created_at' => now(),
             'updated_at' => now(),
         ]);

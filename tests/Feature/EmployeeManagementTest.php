@@ -3,9 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\AuditLog;
-use App\Models\Department;
 use App\Models\Employee;
-use App\Models\Position;
 use App\Models\User;
 use App\Services\EmployeeService;
 use Database\Seeders\RolePermissionSeeder;
@@ -35,11 +33,11 @@ class EmployeeManagementTest extends TestCase
             ->assertRedirect(route('employees.index'))
             ->assertSessionHas('status');
 
-        $employee = Employee::query()->with(['department', 'position'])->firstOrFail();
+        $employee = Employee::query()->firstOrFail();
 
         $this->assertSame('pending', $employee->status->value);
-        $this->assertSame('Operations', $employee->department->name);
-        $this->assertSame('Coordinator', $employee->position->name);
+        $this->assertSame('Operations', $employee->department_name);
+        $this->assertSame('Coordinator', $employee->position_name);
         $this->assertSame((string) $hr->getKey(), (string) $employee->created_by);
         $this->assertSame($hr->company_id, $employee->company_id);
         $this->assertNull($employee->user_id);
@@ -61,10 +59,10 @@ class EmployeeManagementTest extends TestCase
             ])
             ->assertRedirect(route('employees.index'));
 
-        $employee->refresh()->load(['department', 'position']);
+        $employee->refresh();
         $this->assertSame('Jordan Lee Santos', $employee->name);
-        $this->assertSame('People Operations', $employee->department->name);
-        $this->assertSame('HR Coordinator', $employee->position->name);
+        $this->assertSame('People Operations', $employee->department_name);
+        $this->assertSame('HR Coordinator', $employee->position_name);
         $this->assertSame(2, AuditLog::query()->count());
         $this->assertSame('[redacted]', AuditLog::query()->oldest('id')->firstOrFail()->new_values['contact']);
         $this->assertStringNotContainsString('09171234567', AuditLog::query()->firstOrFail()->toJson());
@@ -244,15 +242,6 @@ class EmployeeManagementTest extends TestCase
     {
         $this->seed(RolePermissionSeeder::class);
         $finance = $this->userWithRole('finance_approver');
-        $department = Department::query()->create([
-            'company_id' => $finance->company_id,
-            'name' => 'Finance',
-        ]);
-        $position = Position::query()->create([
-            'company_id' => $finance->company_id,
-            'department_id' => $department->getKey(),
-            'name' => 'Analyst',
-        ]);
 
         $employee = Employee::query()->create([
             'company_id' => $finance->company_id,
@@ -260,12 +249,15 @@ class EmployeeManagementTest extends TestCase
             'name' => 'Taylor Reed',
             'birthdate' => '1992-04-03',
             'contact' => '09170000000',
-            'department_id' => $department->getKey(),
-            'position_id' => $position->getKey(),
             'employment_type' => 'Regular',
             'hire_date' => '2025-01-15',
             'status' => 'pending',
             'created_by' => $finance->getKey(),
+        ]);
+
+        DB::table('employees')->where('id', $employee->getKey())->update([
+            'department_name' => 'Finance',
+            'position_name' => 'Analyst',
         ]);
 
         $this->actingAs($finance)

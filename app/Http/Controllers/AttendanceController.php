@@ -8,7 +8,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class AttendanceController extends Controller
@@ -25,35 +24,33 @@ class AttendanceController extends Controller
         }
         $missingOnly = $request->boolean('missing_only');
 
-        $sessions = DB::table('attendance_sessions as s')
-            ->join('employees as e', 'e.id', '=', 's.employee_id')
-            ->leftJoin('departments as d', 'd.id', '=', 'e.department_id')
-            ->leftJoin('attendance_logs as tin', 'tin.id', '=', 's.time_in_log_id')
-            ->leftJoin('attendance_logs as tout', 'tout.id', '=', 's.time_out_log_id')
-            ->where('s.company_id', $user->company_id)
-            ->when(! $missingOnly, fn ($query) => $query->where('s.work_date', $date))
-            ->when($missingOnly, fn ($query) => $query->whereNull('s.time_out_log_id'))
-            ->orderByDesc('s.work_date')
-            ->orderByDesc('tin.server_time')
+        $sessions = DB::table('attendance as a')
+            ->join('employees as e', 'e.id', '=', 'a.employee_id')
+            ->where('a.company_id', $user->company_id)
+            ->when(! $missingOnly, fn ($query) => $query->where('a.work_date', $date))
+            ->when($missingOnly, fn ($query) => $query->whereNull('a.time_out_at'))
+            ->orderByDesc('a.work_date')
+            ->orderByDesc('a.time_in_at')
             ->limit(100)
             ->select(
-                's.public_id',
-                's.work_date',
-                's.status',
-                's.time_out_log_id',
+                'a.public_id',
+                'a.work_date',
+                'a.status',
+                'a.time_in_at',
+                'a.time_out_at',
+                'a.time_in_at as time_in',
+                'a.time_out_at as time_out',
+                'a.time_in_source',
+                'a.time_out_source',
                 'e.employee_no',
                 'e.name as employee_name',
-                'd.name as department_name',
-                'tin.server_time as time_in',
-                'tin.source as time_in_source',
-                'tout.server_time as time_out',
-                'tout.source as time_out_source',
+                'e.department_name',
             )
             ->get();
 
-        $missingCount = DB::table('attendance_sessions')
+        $missingCount = DB::table('attendance')
             ->where('company_id', $user->company_id)
-            ->whereNull('time_out_log_id')
+            ->whereNull('time_out_at')
             ->count();
 
         return view('attendance.index', [
@@ -77,22 +74,18 @@ class AttendanceController extends Controller
             'reason' => ['required', 'string', 'min:3', 'max:500'],
         ]);
 
-        $session = DB::table('attendance_sessions')
+        $session = DB::table('attendance')
             ->where('public_id', $sessionPublicId)
             ->where('company_id', $user->company_id)
             ->first();
 
         abort_if($session === null, 404);
 
-        if ($session->time_out_log_id !== null) {
+        if ($session->time_out_at !== null) {
             return back()->withErrors([
-                'time_out' => 'This session already has a recorded time-out. Scanner times cannot be edited.',
+                'time_out' => 'This attendance record already has a recorded time-out. Scanner times cannot be edited.',
             ]);
         }
-
-        $timeInLog = $session->time_in_log_id
-            ? DB::table('attendance_logs')->where('id', $session->time_in_log_id)->first()
-            : null;
 
         $timeOutManila = Carbon::createFromFormat(
             'Y-m-d H:i',
@@ -100,8 +93,8 @@ class AttendanceController extends Controller
             'Asia/Manila'
         );
 
-        if ($timeInLog !== null) {
-            $timeInManila = Carbon::parse($timeInLog->server_time, 'UTC')->timezone('Asia/Manila');
+        if ($session->time_in_at !== null) {
+            $timeInManila = Carbon::parse($session->time_in_at, 'UTC')->timezone('Asia/Manila');
             if ($timeOutManila->lessThanOrEqualTo($timeInManila)) {
                 return back()->withErrors([
                     'time_out' => 'Time-out must be later than the recorded time-in ('.$timeInManila->format('g:i A').').',
@@ -113,39 +106,21 @@ class AttendanceController extends Controller
         $employee = Employee::query()->findOrFail($session->employee_id);
 
         DB::transaction(function () use ($session, $user, $timeOutUtc, $validated, $employee, $auditLogWriter): void {
-            $outLogId = DB::table('attendance_logs')->insertGetId([
-                'public_id' => (string) Str::ulid(),
-                'company_id' => $user->company_id,
-                'session_id' => $session->id,
-                'employee_id' => $session->employee_id,
-                'type' => 'OUT',
-                'server_time' => $timeOutUtc,
-                'source' => 'hr_missing_timeout',
-                'created_at' => now('UTC'),
-            ]);
-
-            DB::table('attendance_corrections')->insert([
-                'public_id' => (string) Str::ulid(),
-                'company_id' => $user->company_id,
-                'session_id' => $session->id,
-                'employee_id' => $session->employee_id,
-                'work_date' => $session->work_date,
-                'field' => 'time_out',
-                'original_value' => null,
-                'new_value' => $timeOutUtc,
-                'reason_code' => 'missing_timeout',
-                'reason' => trim($validated['reason']),
-                'status' => 'applied',
-                'applied_at' => now('UTC'),
-                'created_at' => now('UTC'),
-                'updated_at' => now('UTC'),
-            ]);
-
-            DB::table('attendance_sessions')
+            DB::table('attendance')
                 ->where('id', $session->id)
                 ->update([
-                    'time_out_log_id' => $outLogId,
-                    'status' => 'CLOSED',
+                    'time_out_at' => $timeOutUtc,
+                    'time_out_source' => 'hr_missing_timeout',
+                    'time_out_kiosk_at' => null,
+                    'status' => 'CORRECTED',
+                    'correction_field' => 'time_out',
+                    'correction_original' => null,
+                    'correction_new' => $timeOutUtc,
+                    'correction_reason_code' => 'missing_timeout',
+                    'correction_reason' => trim($validated['reason']),
+                    'correction_status' => 'applied',
+                    'correction_applied_at' => now('UTC'),
+                    'correction_requested_by' => $user->getKey(),
                     'updated_at' => now('UTC'),
                 ]);
 

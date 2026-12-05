@@ -215,11 +215,11 @@
                         <dl class="employee-profile-grid">
                             <div class="employee-profile-item">
                                 <dt>Department</dt>
-                                <dd>{{ $employee->department->name }}</dd>
+                                <dd>{{ $employee->department_name }}</dd>
                             </div>
                             <div class="employee-profile-item">
                                 <dt>Position</dt>
-                                <dd>{{ $employee->position->name }}</dd>
+                                <dd>{{ $employee->position_name }}</dd>
                             </div>
                             <div class="employee-profile-item">
                                 <dt>Employment type</dt>

@@ -3,9 +3,7 @@
 namespace App\Services;
 
 use App\Enums\EmployeeStatus;
-use App\Models\Department;
 use App\Models\Employee;
-use App\Models\Position;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Arr;
@@ -39,11 +37,8 @@ class EmployeeService
     public function create(array $attributes, User $actor): Employee
     {
         return DB::transaction(function () use ($attributes, $actor): Employee {
-            [$department, $position] = $this->resolvePosition(
-                $actor,
-                $attributes['department'],
-                $attributes['position']
-            );
+            $departmentName = Str::squish((string) $attributes['department']);
+            $positionName = Str::squish((string) $attributes['position']);
 
             $userId = $this->resolveEmployeeAccountId(
                 $attributes['user_public_id'] ?? null,
@@ -76,8 +71,11 @@ class EmployeeService
                 'employee_no' => $employeeNo,
                 'company_id' => $actor->company_id,
                 'user_id' => $userId,
-                'department_id' => $department->getKey(),
-                'position_id' => $position->getKey(),
+                'department_name' => $departmentName,
+                'department_public_id' => $this->organizationPublicId('department_name', 'department_public_id', $departmentName, $actor),
+                'department_parent_id' => $this->organizationParentId($departmentName, $actor),
+                'position_name' => $positionName,
+                'position_public_id' => $this->organizationPublicId('position_name', 'position_public_id', $positionName, $actor),
                 'status' => EmployeeStatus::Pending,
                 'created_by' => $actor->getKey(),
             ]);
@@ -98,11 +96,9 @@ class EmployeeService
     {
         return DB::transaction(function () use ($employee, $attributes, $actor): Employee {
             $oldValues = $this->auditSnapshot($employee);
-            [$department, $position] = $this->resolvePosition(
-                $actor,
-                $attributes['department'],
-                $attributes['position']
-            );
+
+            $departmentName = Str::squish((string) $attributes['department']);
+            $positionName = Str::squish((string) $attributes['position']);
 
             $changes = Arr::except($attributes, ['department', 'position', 'user_public_id']);
 
@@ -116,8 +112,22 @@ class EmployeeService
 
             $employee->fill([
                 ...$changes,
-                'department_id' => $department->getKey(),
-                'position_id' => $position->getKey(),
+                'department_name' => $departmentName,
+                'department_public_id' => $this->organizationPublicId(
+                    'department_name',
+                    'department_public_id',
+                    $departmentName,
+                    $actor,
+                    $employee
+                ),
+                'position_name' => $positionName,
+                'position_public_id' => $this->organizationPublicId(
+                    'position_name',
+                    'position_public_id',
+                    $positionName,
+                    $actor,
+                    $employee
+                ),
             ]);
             $employee->save();
 
@@ -187,23 +197,35 @@ class EmployeeService
         });
     }
 
-    private function resolvePosition(User $actor, string $departmentName, string $positionName): array
+    private function organizationPublicId(
+        string $nameColumn,
+        string $publicIdColumn,
+        string $name,
+        User $actor,
+        ?Employee $employee = null,
+    ): string {
+        $existing = Employee::query()
+            ->where('company_id', $actor->company_id)
+            ->where($nameColumn, $name)
+            ->when(
+                $employee !== null,
+                fn ($query) => $query->where('id', '!=', $employee->getKey())
+            )
+            ->whereNotNull($publicIdColumn)
+            ->value($publicIdColumn);
+
+        return $existing !== null ? (string) $existing : (string) Str::ulid();
+    }
+
+    private function organizationParentId(string $departmentName, User $actor): ?string
     {
-        $departmentName = Str::squish($departmentName);
-        $positionName = Str::squish($positionName);
+        $parent = Employee::query()
+            ->where('company_id', $actor->company_id)
+            ->where('department_name', $departmentName)
+            ->whereNotNull('department_parent_id')
+            ->value('department_parent_id');
 
-        $department = Department::query()->firstOrCreate([
-            'company_id' => $actor->company_id,
-            'name' => $departmentName,
-        ]);
-
-        $position = Position::query()->firstOrCreate([
-            'company_id' => $actor->company_id,
-            'department_id' => $department->getKey(),
-            'name' => $positionName,
-        ]);
-
-        return [$department, $position];
+        return $parent !== null ? (string) $parent : null;
     }
 
     private function resolveEmployeeAccountId(mixed $publicId, User $actor, ?Employee $employee = null): ?int
@@ -267,8 +289,8 @@ class EmployeeService
             'birthdate' => '[redacted]',
             'contact' => '[redacted]',
             'address' => '[redacted]',
-            'department_id' => $employee->department_id,
-            'position_id' => $employee->position_id,
+            'department_name' => $employee->department_name,
+            'position_name' => $employee->position_name,
             'employment_type' => $employee->employment_type,
             'hire_date' => $employee->hire_date?->format('Y-m-d'),
             'status' => $employee->status->value,

@@ -21,8 +21,6 @@ class IdMakerController extends Controller
         $pendingRequests = DB::table('id_card_requests as r')
             ->join('users as u', 'u.id', '=', 'r.user_id')
             ->leftJoin('employees as e', 'e.id', '=', 'r.employee_id')
-            ->leftJoin('departments as d', 'd.id', '=', 'e.department_id')
-            ->leftJoin('positions as p', 'p.id', '=', 'e.position_id')
             ->where('r.company_id', $actor->company_id)
             ->where('r.status', 'pending')
             ->orderByDesc('r.created_at')
@@ -36,13 +34,13 @@ class IdMakerController extends Controller
                 'u.email',
                 'u.id_photo_path',
                 'e.employee_no',
-                'd.name as department_name',
-                'p.name as position_name',
+                'e.department_name',
+                'e.position_name',
             )
             ->get();
 
         $companyUsers = User::query()
-            ->with(['employee.department', 'employee.position', 'roles'])
+            ->with(['employee', 'roles'])
             ->where('company_id', $actor->company_id)
             ->where('is_active', true)
             ->orderBy('name')
@@ -57,14 +55,14 @@ class IdMakerController extends Controller
         abort_unless($actor->hasRole('hr_officer') || $actor->can('create', Employee::class), 403);
         abort_unless((string) $user->company_id === (string) $actor->company_id, 403);
 
-        $user->load(['employee.department', 'employee.position', 'roles']);
+        $user->load(['employee', 'roles']);
 
-        $activeToken = $user->employee
-            ? DB::table('qr_tokens')
-                ->where('employee_id', $user->employee->getKey())
-                ->where('status', 'active')
-                ->orderByDesc('issued_at')
-                ->first()
+        $activeToken = $user->employee && $user->employee->qr_status === 'active' && filled($user->employee->qr_token_hash)
+            ? (object) [
+                'token_hash' => $user->employee->qr_token_hash,
+                'issued_at' => $user->employee->qr_issued_at,
+                'status' => $user->employee->qr_status,
+            ]
             : null;
 
         return view('id-maker.show', [
@@ -93,27 +91,14 @@ class IdMakerController extends Controller
 
         DB::transaction(function () use ($user, $actor, $tokenHash, $auditLogWriter): void {
             if ($user->employee) {
-                DB::table('qr_tokens')
-                    ->where('employee_id', $user->employee->getKey())
-                    ->where('status', 'active')
-                    ->update([
-                        'status' => 'revoked',
-                        'revoked_at' => now('UTC'),
-                        'revoked_by' => $actor->getKey(),
-                        'reason' => 'Issued via ID Maker',
-                        'updated_at' => now('UTC'),
-                    ]);
-
-                DB::table('qr_tokens')->insert([
-                    'public_id' => (string) Str::ulid(),
-                    'company_id' => $actor->company_id,
-                    'employee_id' => $user->employee->getKey(),
-                    'token_hash' => $tokenHash,
-                    'status' => 'active',
-                    'issued_at' => now('UTC'),
-                    'created_at' => now('UTC'),
-                    'updated_at' => now('UTC'),
-                ]);
+                $user->employee->forceFill([
+                    'qr_token_hash' => $tokenHash,
+                    'qr_status' => 'active',
+                    'qr_issued_at' => now('UTC'),
+                    'qr_revoked_at' => null,
+                    'qr_revoked_by' => null,
+                    'qr_reason' => null,
+                ])->save();
             }
 
             DB::table('id_card_requests')

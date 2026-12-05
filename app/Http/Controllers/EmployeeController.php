@@ -3,10 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreUpdateEmployeeRequest;
-use App\Models\Department;
 use App\Models\Employee;
 use App\Models\User;
 use App\Services\EmployeeService;
+use App\Support\OrganizationDirectory;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,7 +21,6 @@ class EmployeeController extends Controller
         $search = trim((string) $request->query('search', ''));
 
         $query = Employee::query()
-            ->with(['department', 'position'])
             ->where('company_id', $request->user()->company_id);
 
         if (! $request->user()->can('viewAll', Employee::class)) {
@@ -34,7 +33,8 @@ class EmployeeController extends Controller
                 $query->where(function ($query) use ($search): void {
                     $query->where('employee_no', 'like', "%{$search}%")
                         ->orWhere('name', 'like', "%{$search}%")
-                        ->orWhereHas('department', fn ($departmentQuery) => $departmentQuery->where('name', 'like', "%{$search}%"));
+                        ->orWhere('department_name', 'like', "%{$search}%")
+                        ->orWhere('position_name', 'like', "%{$search}%");
                 });
             })
             ->orderBy('employee_no')
@@ -48,16 +48,10 @@ class EmployeeController extends Controller
     {
         $this->authorize('create', Employee::class);
 
-        $departments = Department::query()
-            ->where('company_id', $request->user()->company_id)
-            ->with(['positions' => fn ($query) => $query->orderBy('name')])
-            ->orderBy('name')
-            ->get();
-
         return view('employees.form', [
             'employee' => new Employee,
             'employeeAccounts' => $this->employeeAccounts($request->user()),
-            'departments' => $departments,
+            'departments' => OrganizationDirectory::departments($request->user()->company_id),
             'suggestedEmployeeNo' => $employeeService->generateNextEmployeeNo($request->user()),
             'isEditing' => false,
         ]);
@@ -78,17 +72,12 @@ class EmployeeController extends Controller
     {
         $this->authorize('update', $employee);
 
-        $employee->load(['department', 'position', 'user']);
-        $departments = Department::query()
-            ->where('company_id', $request->user()->company_id)
-            ->with(['positions' => fn ($query) => $query->orderBy('name')])
-            ->orderBy('name')
-            ->get();
+        $employee->load(['user']);
 
         return view('employees.form', [
             'employee' => $employee,
             'employeeAccounts' => $this->employeeAccounts($request->user(), $employee),
-            'departments' => $departments,
+            'departments' => OrganizationDirectory::departments($request->user()->company_id),
             'suggestedEmployeeNo' => $employee->employee_no,
             'isEditing' => true,
         ]);
@@ -100,7 +89,6 @@ class EmployeeController extends Controller
         abort_unless($user->hasRole('employee'), 403);
 
         $employee = Employee::query()
-            ->with(['department', 'position'])
             ->where('company_id', $user->company_id)
             ->where('user_id', $user->getKey())
             ->first();

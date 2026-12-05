@@ -118,8 +118,8 @@
                             <div>
                                 <strong>{{ $emp->name }} <span class="hr-emp-no">· {{ $emp->employee_no }}</span></strong>
                                 <small>
-                                    {{ $emp->department?->name ?? 'No department' }}
-                                    · {{ $emp->position?->name ?? 'No position' }}
+                                    {{ $emp->department_name ?? 'No department' }}
+                                    · {{ $emp->position_name ?? 'No position' }}
                                     · {{ $emp->user_id ? 'Account linked' : 'Unlinked' }}
                                 </small>
                             </div>

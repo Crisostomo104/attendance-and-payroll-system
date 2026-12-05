@@ -9,8 +9,8 @@
 @php
     $displayName = $employee?->name ?? $targetUser->name;
     $displayNo = $employee?->employee_no ?? 'STAFF';
-    $displayDept = $employee?->department?->name ?? strtoupper(str_replace('_', ' ', (string) $targetUser->getRoleNames()->first()));
-    $displayPos = $employee?->position?->name ?? 'WORKSPACE STAFF';
+    $displayDept = $employee?->department_name ?? strtoupper(str_replace('_', ' ', (string) $targetUser->getRoleNames()->first()));
+    $displayPos = $employee?->position_name ?? 'WORKSPACE STAFF';
 @endphp
 
 <main class="content dashboard-theme dashboard-theme--hr_officer" id="main-content">

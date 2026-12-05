@@ -3,38 +3,17 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Str;
 
+/**
+ * @deprecated The consolidated PayTrust schema removed the positions table.
+ *             Position data is stored as string columns on employees
+ *             (position_name, position_public_id).
+ *             This class is retained for backwards compatibility only and
+ *             must not be used by application code.
+ */
 class Position extends Model
 {
-    protected $fillable = [
-        'company_id',
-        'department_id',
-        'name',
-    ];
+    protected $table = 'positions';
 
-    protected static function booted(): void
-    {
-        static::creating(function (Position $position): void {
-            $position->public_id ??= (string) Str::ulid();
-            $position->name = trim($position->name);
-        });
-    }
-
-    public function getRouteKeyName(): string
-    {
-        return 'public_id';
-    }
-
-    public function department(): BelongsTo
-    {
-        return $this->belongsTo(Department::class);
-    }
-
-    public function employees(): HasMany
-    {
-        return $this->hasMany(Employee::class);
-    }
+    protected $guarded = [];
 }

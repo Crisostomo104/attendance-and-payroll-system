@@ -2,28 +2,26 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Department;
 use App\Models\Employee;
-use App\Models\Position;
 use App\Services\AuditLogWriter;
+use App\Support\OrganizationDirectory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
+/**
+ * Departments and positions are derived from the consolidated employees
+ * table. The routes are kept for backwards compatibility; values that are not
+ * yet assigned to an employee are held in the session directory.
+ */
 class DepartmentController extends Controller
 {
     public function index(Request $request): View
     {
         $this->authorize('create', Employee::class);
 
-        $departments = Department::query()
-            ->where('company_id', $request->user()->company_id)
-            ->with(['positions' => fn ($query) => $query->withCount('employees')->orderBy('name')])
-            ->withCount('employees')
-            ->orderBy('name')
-            ->get();
+        $departments = OrganizationDirectory::departments($request->user()->company_id);
 
         return view('departments.index', compact('departments'));
     }
@@ -33,29 +31,26 @@ class DepartmentController extends Controller
         $this->authorize('create', Employee::class);
 
         $actor = $request->user();
-        $companyScope = $actor->company_id ?? '__unassigned_company__';
-        $request->merge([
-            'name' => Str::upper(trim((string) $request->input('name'))),
-        ]);
+        $companyId = $actor->company_id;
 
         $validated = $request->validate([
-            'name' => [
-                'required',
-                'string',
-                'max:100',
-                Rule::unique('departments', 'name')->where('company_scope', $companyScope),
-            ],
+            'name' => ['required', 'string', 'max:100'],
         ]);
 
-        $department = Department::query()->create([
-            'company_id' => $actor->company_id,
-            'name' => Str::upper(trim($validated['name'])),
-        ]);
+        $name = Str::upper(Str::squish($validated['name']));
+
+        if (OrganizationDirectory::hasDepartment($companyId, $name)) {
+            return redirect()
+                ->route('departments.index')
+                ->withErrors(['name' => "Department \"{$name}\" already exists."]);
+        }
+
+        $department = OrganizationDirectory::addDepartment($companyId, $name);
 
         $auditLogWriter->record(
             $actor,
             'department.created',
-            $department,
+            $this->auditSubject($actor, $department->public_id),
             null,
             ['name' => $department->name],
         );
@@ -65,26 +60,28 @@ class DepartmentController extends Controller
             ->with('status', "Department \"{$department->name}\" added.");
     }
 
-    public function destroy(Request $request, Department $department, AuditLogWriter $auditLogWriter): RedirectResponse
+    public function destroy(Request $request, string $department, AuditLogWriter $auditLogWriter): RedirectResponse
     {
         $this->authorize('create', Employee::class);
 
-        abort_unless((string) $department->company_id === (string) $request->user()->company_id, 403);
+        $actor = $request->user();
+        $record = OrganizationDirectory::findDepartment($actor->company_id, $department);
 
-        if ($department->employees()->exists()) {
+        abort_if($record === null, 404);
+
+        if ($record->employees_count > 0) {
             return redirect()
                 ->route('departments.index')
                 ->withErrors(['department' => 'Cannot remove a department that still has assigned employees.']);
         }
 
-        $oldName = $department->name;
-        $department->positions()->delete();
-        $department->delete();
+        $oldName = $record->name;
+        OrganizationDirectory::removeDepartment($actor->company_id, $department);
 
         $auditLogWriter->record(
-            $request->user(),
+            $actor,
             'department.deleted',
-            $department,
+            $this->auditSubject($actor, $department),
             ['name' => $oldName],
             null,
         );
@@ -99,42 +96,31 @@ class DepartmentController extends Controller
         $this->authorize('create', Employee::class);
 
         $actor = $request->user();
-        $request->merge([
-            'position_name' => Str::upper(trim((string) $request->input('position_name'))),
-        ]);
+        $companyId = $actor->company_id;
 
         $validated = $request->validate([
             'department_public_id' => ['required', 'string', 'ulid'],
             'position_name' => ['required', 'string', 'max:100'],
         ]);
 
-        $department = Department::query()
-            ->where('company_id', $actor->company_id)
-            ->where('public_id', $validated['department_public_id'])
-            ->firstOrFail();
+        $department = OrganizationDirectory::findDepartment($companyId, $validated['department_public_id']);
 
-        $exists = Position::query()
-            ->where('company_id', $actor->company_id)
-            ->where('department_id', $department->getKey())
-            ->where('name', $validated['position_name'])
-            ->exists();
+        abort_if($department === null, 404);
 
-        if ($exists) {
+        $name = Str::upper(Str::squish($validated['position_name']));
+
+        if (OrganizationDirectory::hasPosition($companyId, $department->name, $name)) {
             return redirect()
                 ->route('departments.index')
-                ->withErrors(['position_name' => "Position \"{$validated['position_name']}\" already exists in {$department->name}."]);
+                ->withErrors(['position_name' => "Position \"{$name}\" already exists in {$department->name}."]);
         }
 
-        $position = Position::query()->create([
-            'company_id' => $actor->company_id,
-            'department_id' => $department->getKey(),
-            'name' => $validated['position_name'],
-        ]);
+        $position = OrganizationDirectory::addPosition($companyId, $department->name, $name);
 
         $auditLogWriter->record(
             $actor,
             'position.created',
-            $position,
+            $this->auditSubject($actor, $position->public_id),
             null,
             ['department' => $department->name, 'name' => $position->name],
         );
@@ -144,24 +130,28 @@ class DepartmentController extends Controller
             ->with('status', "Position \"{$position->name}\" added under {$department->name}.");
     }
 
-    public function destroyPosition(Request $request, Position $position, AuditLogWriter $auditLogWriter): RedirectResponse
+    public function destroyPosition(Request $request, string $position, AuditLogWriter $auditLogWriter): RedirectResponse
     {
         $this->authorize('create', Employee::class);
-        abort_unless((string) $position->company_id === (string) $request->user()->company_id, 403);
 
-        if ($position->employees()->exists()) {
+        $actor = $request->user();
+        $record = OrganizationDirectory::findPosition($actor->company_id, $position);
+
+        abort_if($record === null, 404);
+
+        if ($record->employees_count > 0) {
             return redirect()
                 ->route('departments.index')
                 ->withErrors(['position' => 'Cannot remove a position that still has assigned employees.']);
         }
 
-        $oldName = $position->name;
-        $position->delete();
+        $oldName = $record->name;
+        OrganizationDirectory::removePosition($actor->company_id, $position);
 
         $auditLogWriter->record(
-            $request->user(),
+            $actor,
             'position.deleted',
-            $position,
+            $this->auditSubject($actor, $position),
             ['name' => $oldName],
             null,
         );
@@ -169,5 +159,19 @@ class DepartmentController extends Controller
         return redirect()
             ->route('departments.index')
             ->with('status', "Position \"{$oldName}\" removed.");
+    }
+
+    /**
+     * AuditLogWriter needs an Eloquent subject. An unsaved Employee is used as
+     * a lightweight subject so the removed Department/Position models are not
+     * loaded while the hash chain behaviour is preserved.
+     */
+    private function auditSubject($actor, string $publicId): Employee
+    {
+        $subject = new Employee;
+        $subject->company_id = $actor->company_id;
+        $subject->public_id = $publicId;
+
+        return $subject;
     }
 }

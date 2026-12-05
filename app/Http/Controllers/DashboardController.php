@@ -100,10 +100,8 @@ class DashboardController extends Controller
         $today = $nowManila->toDateString();
         $monthStart = $nowManila->copy()->startOfMonth()->toDateString();
         $monthEnd = $nowManila->copy()->endOfMonth()->toDateString();
-        $currentYear = (int) $nowManila->year;
 
         $employeeRecord = Employee::query()
-            ->with(['department', 'position'])
             ->where('company_id', $user->company_id)
             ->where('user_id', $user->getKey())
             ->first();
@@ -125,99 +123,94 @@ class DashboardController extends Controller
         $issuedPayslipsCount = 0;
 
         if ($activeEmployee !== null) {
-            $todayShift = DB::table('employee_shifts')
-                ->join('shifts', 'shifts.id', '=', 'employee_shifts.shift_id')
-                ->where('employee_shifts.employee_id', $activeEmployee->id)
-                ->where('employee_shifts.effective_from', '<=', $today)
-                ->where(function ($query) use ($today): void {
-                    $query->whereNull('employee_shifts.effective_to')
-                        ->orWhere('employee_shifts.effective_to', '>=', $today);
-                })
-                ->where('shifts.is_active', true)
-                ->orderByDesc('employee_shifts.effective_from')
-                ->select('shifts.name', 'shifts.start_time', 'shifts.end_time', 'shifts.grace_minutes')
-                ->first();
+            $shiftIsEffective = $activeEmployee->shift_is_active !== false
+                && ($activeEmployee->shift_effective_from === null
+                    || $activeEmployee->shift_effective_from->toDateString() <= $today)
+                && ($activeEmployee->shift_effective_to === null
+                    || $activeEmployee->shift_effective_to->toDateString() >= $today);
 
-            $todaySession = DB::table('attendance_sessions as s')
-                ->leftJoin('attendance_logs as tin', 'tin.id', '=', 's.time_in_log_id')
-                ->leftJoin('attendance_logs as tout', 'tout.id', '=', 's.time_out_log_id')
-                ->where('s.employee_id', $activeEmployee->id)
-                ->where('s.work_date', $today)
+            if ($shiftIsEffective && filled($activeEmployee->shift_name)) {
+                $todayShift = (object) [
+                    'name' => $activeEmployee->shift_name,
+                    'start_time' => $activeEmployee->shift_start_time,
+                    'end_time' => $activeEmployee->shift_end_time,
+                    'grace_minutes' => $activeEmployee->shift_grace_minutes,
+                ];
+            }
+
+            $todaySession = DB::table('attendance')
+                ->where('employee_id', $activeEmployee->getKey())
+                ->where('work_date', $today)
                 ->select(
-                    's.id',
-                    's.status',
-                    's.work_date',
-                    'tin.server_time as time_in',
-                    'tout.server_time as time_out',
+                    'id',
+                    'status',
+                    'work_date',
+                    'time_in_at as time_in',
+                    'time_out_at as time_out',
                 )
                 ->first();
 
-            $monthAttendanceCount = DB::table('attendance_sessions')
-                ->where('employee_id', $activeEmployee->id)
+            $monthAttendanceCount = DB::table('attendance')
+                ->where('employee_id', $activeEmployee->getKey())
                 ->whereBetween('work_date', [$monthStart, $monthEnd])
                 ->count();
 
-            $recentAttendance = DB::table('attendance_sessions as s')
-                ->leftJoin('attendance_logs as tin', 'tin.id', '=', 's.time_in_log_id')
-                ->leftJoin('attendance_logs as tout', 'tout.id', '=', 's.time_out_log_id')
-                ->where('s.employee_id', $activeEmployee->id)
-                ->orderByDesc('s.work_date')
+            $recentAttendance = DB::table('attendance')
+                ->where('employee_id', $activeEmployee->getKey())
+                ->orderByDesc('work_date')
                 ->limit(5)
                 ->select(
-                    's.work_date',
-                    's.status',
-                    'tin.server_time as time_in',
-                    'tout.server_time as time_out',
+                    'work_date',
+                    'status',
+                    'time_in_at as time_in',
+                    'time_out_at as time_out',
                 )
                 ->get();
 
             $pendingRequestsCount = DB::table('requests')
-                ->where('employee_id', $activeEmployee->id)
+                ->where('employee_id', $activeEmployee->getKey())
                 ->where('status', 'pending')
                 ->count();
 
             $totalRequestsCount = DB::table('requests')
-                ->where('employee_id', $activeEmployee->id)
+                ->where('employee_id', $activeEmployee->getKey())
                 ->count();
 
             $recentRequests = DB::table('requests')
-                ->where('employee_id', $activeEmployee->id)
+                ->where('employee_id', $activeEmployee->getKey())
                 ->orderByDesc('created_at')
                 ->limit(5)
                 ->select('type', 'date_from', 'date_to', 'hours', 'status', 'created_at')
                 ->get();
 
-            $leaveBalances = DB::table('leave_ledger as ll')
-                ->join('leave_types as lt', 'lt.id', '=', 'll.leave_type_id')
-                ->where('ll.employee_id', $activeEmployee->id)
-                ->where('lt.is_active', true)
-                ->groupBy('lt.id', 'lt.name', 'lt.code')
-                ->orderBy('lt.name')
-                ->selectRaw('lt.name, lt.code, SUM(ll.amount) as available_balance')
+            $leaveBalances = DB::table('requests')
+                ->where('employee_id', $activeEmployee->getKey())
+                ->where('leave_type_is_active', 1)
+                ->whereNotNull('leave_balance_amount')
+                ->groupBy('leave_type_name', 'leave_type_code')
+                ->orderBy('leave_type_name')
+                ->selectRaw('leave_type_name as name, leave_type_code as code, SUM(leave_balance_amount) as available_balance')
                 ->get();
 
             $totalLeaveCredits = (float) $leaveBalances->sum('available_balance');
 
-            $issuedPayslipsCount = DB::table('payslips')
-                ->where('employee_id', $activeEmployee->id)
+            $issuedPayslipsCount = DB::table('payroll')
+                ->where('employee_id', $activeEmployee->getKey())
                 ->whereNotNull('issued_at')
                 ->count();
 
-            $recentPayslips = DB::table('payslips as p')
-                ->join('payroll_items as pi', 'pi.id', '=', 'p.payroll_item_id')
-                ->join('payroll_runs as pr', 'pr.id', '=', 'pi.run_id')
-                ->join('payroll_periods as pp', 'pp.id', '=', 'pr.period_id')
-                ->where('p.employee_id', $activeEmployee->id)
-                ->whereNotNull('p.issued_at')
-                ->orderByDesc('p.issued_at')
+            $recentPayslips = DB::table('payroll')
+                ->where('employee_id', $activeEmployee->getKey())
+                ->whereNotNull('issued_at')
+                ->orderByDesc('issued_at')
                 ->limit(2)
                 ->select(
-                    'p.public_id',
-                    'p.issued_at',
-                    'pp.date_from',
-                    'pp.date_to',
-                    'pp.pay_date',
-                    'pr.run_type',
+                    'public_id',
+                    'issued_at',
+                    'date_from',
+                    'date_to',
+                    'pay_date',
+                    'run_type',
                 )
                 ->get();
         }
@@ -247,9 +240,11 @@ class DashboardController extends Controller
             default => 'No log today',
         };
 
-        $shiftLabel = $todayShift
-            ? Carbon::createFromFormat('H:i:s', $todayShift->start_time)->format('g:i A').' – '.Carbon::createFromFormat('H:i:s', $todayShift->end_time)->format('g:i A')
-            : null;
+        $shiftLabel = null;
+        if ($todayShift !== null && filled($todayShift->start_time) && filled($todayShift->end_time)) {
+            $shiftLabel = Carbon::parse($todayShift->start_time)->format('g:i A')
+                .' – '.Carbon::parse($todayShift->end_time)->format('g:i A');
+        }
 
         return view('dashboards.employee', [
             'user' => $user,
@@ -302,7 +297,7 @@ class DashboardController extends Controller
             ->whereDoesntHave('employee')
             ->count();
 
-        $presentTodayCount = DB::table('attendance_sessions')
+        $presentTodayCount = DB::table('attendance')
             ->where('company_id', $companyId)
             ->where('work_date', $today)
             ->distinct('employee_id')
@@ -313,9 +308,9 @@ class DashboardController extends Controller
             ->where('status', 'pending')
             ->count();
 
-        $openCorrectionsCount = DB::table('attendance_corrections')
+        $openCorrectionsCount = DB::table('attendance')
             ->where('company_id', $companyId)
-            ->where('status', 'pending')
+            ->where('correction_status', 'pending')
             ->count();
 
         $pendingIdRequestsCount = DB::table('id_card_requests')
@@ -323,26 +318,23 @@ class DashboardController extends Controller
             ->where('status', 'pending')
             ->count();
 
-        $departmentsCount = DB::table('departments')
+        $departmentsCount = DB::table('employees')
             ->where('company_id', $companyId)
-            ->count();
+            ->whereNotNull('department_name')
+            ->distinct()
+            ->count('department_name');
 
         $recentEmployees = Employee::query()
-            ->with(['department', 'position'])
             ->where('company_id', $companyId)
             ->latest('created_at')
             ->limit(6)
             ->get();
 
-        $departmentBreakdown = DB::table('departments as d')
-            ->leftJoin('employees as e', function ($join): void {
-                $join->on('e.department_id', '=', 'd.id')
-                    ->on('e.company_id', '=', 'd.company_id');
-            })
-            ->where('d.company_id', $companyId)
-            ->groupBy('d.id', 'd.name')
-            ->orderBy('d.name')
-            ->selectRaw("d.name, COUNT(CASE WHEN e.status = 'active' THEN 1 END) as active_count, COUNT(CASE WHEN e.status = 'pending' THEN 1 END) as pending_count")
+        $departmentBreakdown = DB::table('employees')
+            ->where('company_id', $companyId)
+            ->groupBy('department_name')
+            ->orderBy('department_name')
+            ->selectRaw("COALESCE(department_name, 'Unassigned') as department_name, COUNT(CASE WHEN status = 'active' THEN 1 END) as active_count, COUNT(CASE WHEN status = 'pending' THEN 1 END) as pending_count")
             ->get();
 
         $pendingRequests = DB::table('requests as r')

@@ -2,8 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Enums\EmployeeStatus;
-use App\Models\Department;
 use App\Models\Employee;
 use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
@@ -17,29 +15,11 @@ class HrWorkflowAndAttendanceTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_hr_can_manage_departments_and_create_employee_with_auto_number_and_login_account(): void
+    public function test_hr_can_create_employee_with_auto_number_and_login_account(): void
     {
         $this->seed(RolePermissionSeeder::class);
         $companyId = (string) Str::ulid();
         $hr = $this->userWithRole('hr_officer', $companyId);
-
-        $this->actingAs($hr)
-            ->post(route('departments.store'), ['name' => 'Engineering'])
-            ->assertRedirect(route('departments.index'));
-
-        $department = Department::query()->where('company_id', $companyId)->where('name', 'ENGINEERING')->firstOrFail();
-
-        $this->actingAs($hr)
-            ->post(route('positions.store'), [
-                'department_public_id' => $department->public_id,
-                'position_name' => 'backend engineer',
-            ])
-            ->assertRedirect(route('departments.index'));
-
-        $this->assertDatabaseHas('positions', [
-            'department_id' => $department->getKey(),
-            'name' => 'BACKEND ENGINEER',
-        ]);
 
         $this->actingAs($hr)
             ->post(route('employees.store'), [
@@ -61,6 +41,8 @@ class HrWorkflowAndAttendanceTest extends TestCase
         $this->assertSame('SAN PEDRO, KALUNGSOD D. SR.', $employee->name);
         $this->assertSame('PT-1001', $employee->employee_no);
         $this->assertNotNull($employee->user_id);
+        $this->assertSame('ENGINEERING', $employee->department_name);
+        $this->assertSame('BACKEND ENGINEER', $employee->position_name);
 
         $createdUser = User::query()->findOrFail($employee->user_id);
         $this->assertSame('juan.dev@example.test', $createdUser->email);
@@ -68,11 +50,11 @@ class HrWorkflowAndAttendanceTest extends TestCase
         $this->assertTrue($createdUser->hasRole('employee'));
         $this->assertTrue($createdUser->must_change_password);
 
-        // Cannot delete a department that has assigned employees
-        $this->actingAs($hr)
-            ->delete(route('departments.destroy', $department->public_id))
-            ->assertSessionHasErrors('department');
-        $this->assertDatabaseHas('departments', ['id' => $department->getKey()]);
+        $this->assertDatabaseHas('employees', [
+            'id' => $employee->getKey(),
+            'department_name' => 'ENGINEERING',
+            'position_name' => 'BACKEND ENGINEER',
+        ]);
     }
 
     public function test_hr_can_issue_qr_scan_in_and_out_and_only_edit_missing_timeout(): void
@@ -81,8 +63,6 @@ class HrWorkflowAndAttendanceTest extends TestCase
         $companyId = (string) Str::ulid();
         $hr = $this->userWithRole('hr_officer', $companyId);
         $finance = $this->userWithRole('finance_approver', $companyId);
-
-        $this->actingAs($hr)->post(route('departments.store'), ['name' => 'Operations']);
 
         $this->actingAs($hr)->post(route('employees.store'), [
             'name' => 'Maria Scanner',
@@ -102,10 +82,10 @@ class HrWorkflowAndAttendanceTest extends TestCase
         $response->assertRedirect(route('employees.qr.show', $employee));
         $plainToken = session('issued_qr_token');
         $this->assertIsString($plainToken);
-        $this->assertDatabaseHas('qr_tokens', [
-            'employee_id' => $employee->getKey(),
-            'token_hash' => hash('sha256', $plainToken),
-            'status' => 'active',
+        $this->assertDatabaseHas('employees', [
+            'id' => $employee->getKey(),
+            'qr_token_hash' => hash('sha256', $plainToken),
+            'qr_status' => 'active',
         ]);
 
         // Scan IN at kiosk
@@ -114,10 +94,11 @@ class HrWorkflowAndAttendanceTest extends TestCase
             ->assertOk()
             ->assertJsonPath('result', 'IN');
 
-        $session = DB::table('attendance_sessions')->where('employee_id', $employee->getKey())->first();
-        $this->assertNotNull($session);
-        $this->assertSame('OPEN', $session->status);
-        $this->assertNull($session->time_out_log_id);
+        $attendance = DB::table('attendance')->where('employee_id', $employee->getKey())->first();
+        $this->assertNotNull($attendance);
+        $this->assertSame('OPEN', $attendance->status);
+        $this->assertNull($attendance->time_out_at);
+        $this->assertNotNull($attendance->time_in_at);
 
         // Immediate rescan hits cooldown (DUPLICATE)
         $this->actingAs($hr)
@@ -127,25 +108,23 @@ class HrWorkflowAndAttendanceTest extends TestCase
 
         // HR fills in missing time-out
         $this->actingAs($hr)
-            ->post(route('attendance.missing-timeout', $session->public_id), [
+            ->post(route('attendance.missing-timeout', $attendance->public_id), [
                 'time_out' => '23:55',
                 'reason' => 'Employee forgot to scan out before leaving',
             ])
             ->assertSessionHas('status');
 
-        $closedSession = DB::table('attendance_sessions')->where('id', $session->id)->first();
-        $this->assertSame('CLOSED', $closedSession->status);
-        $this->assertNotNull($closedSession->time_out_log_id);
-        $this->assertDatabaseHas('attendance_corrections', [
-            'session_id' => $session->id,
-            'field' => 'time_out',
-            'reason_code' => 'missing_timeout',
-            'status' => 'applied',
-        ]);
+        $closedAttendance = DB::table('attendance')->where('id', $attendance->id)->first();
+        $this->assertSame('CORRECTED', $closedAttendance->status);
+        $this->assertNotNull($closedAttendance->time_out_at);
+        $this->assertSame('time_out', $closedAttendance->correction_field);
+        $this->assertSame('missing_timeout', $closedAttendance->correction_reason_code);
+        $this->assertSame('applied', $closedAttendance->correction_status);
+        $this->assertNotNull($closedAttendance->correction_applied_at);
 
         // Attempting to edit time-out again when already recorded is rejected
         $this->actingAs($hr)
-            ->post(route('attendance.missing-timeout', $session->public_id), [
+            ->post(route('attendance.missing-timeout', $attendance->public_id), [
                 'time_out' => '23:59',
                 'reason' => 'Trying to overwrite',
             ])

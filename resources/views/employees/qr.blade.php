@@ -32,7 +32,7 @@
                 <div>
                     <p class="editorial-section-label">EMPLOYEE DETAILS</p>
                     <h2>{{ $employee->name }}</h2>
-                    <p>{{ $employee->employee_no }} · {{ $employee->department?->name }} · {{ $employee->position?->name }}</p>
+                    <p>{{ $employee->employee_no }} · {{ $employee->department_name }} · {{ $employee->position_name }}</p>
                 </div>
                 <span class="emp-pill emp-pill--{{ $employee->status->value === 'active' ? 'approved' : 'pending' }}">{{ $employee->status->label() }}</span>
             </div>
@@ -67,7 +67,7 @@
                 <div class="qr-print-card">
                     <canvas data-qr-token="{{ $issuedPlainToken }}" aria-label="Employee QR code"></canvas>
                     <strong>{{ $employee->name }}</strong>
-                    <span>{{ $employee->employee_no }} · {{ $employee->department?->name }}</span>
+                    <span>{{ $employee->employee_no }} · {{ $employee->department_name }}</span>
                     <button class="hr-btn-secondary" type="button" onclick="window.print()">Print QR card</button>
                 </div>
             @else

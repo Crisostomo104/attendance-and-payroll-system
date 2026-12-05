@@ -73,7 +73,7 @@
                             <small>
                                 {{ ucwords(str_replace('_', ' ', (string) $account->getRoleNames()->first())) }}
                                 @if ($account->employee)
-                                    · {{ $account->employee->employee_no }} · {{ $account->employee->department?->name }}
+                                    · {{ $account->employee->employee_no }} · {{ $account->employee->department_name }}
                                 @endif
                             </small>
                         </div>

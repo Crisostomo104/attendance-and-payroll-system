@@ -2,9 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\Department;
 use App\Models\Employee;
-use App\Models\Position;
 use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -37,17 +35,7 @@ class EmployeeDashboardTest extends TestCase
         $hr = $this->createUserWithRole('hr_officer', $companyId);
         $employeeUser = $this->createUserWithRole('employee', $companyId);
 
-        $department = Department::query()->create([
-            'company_id' => $companyId,
-            'name' => 'Engineering',
-        ]);
-        $position = Position::query()->create([
-            'company_id' => $companyId,
-            'department_id' => $department->getKey(),
-            'name' => 'Software Engineer',
-        ]);
-
-        Employee::query()->create([
+        $employee = Employee::query()->create([
             'company_id' => $companyId,
             'employee_no' => 'PT-2001',
             'user_id' => $employeeUser->getKey(),
@@ -55,12 +43,15 @@ class EmployeeDashboardTest extends TestCase
             'birthdate' => '1996-05-10',
             'contact' => '09170001111',
             'address' => 'Manila',
-            'department_id' => $department->getKey(),
-            'position_id' => $position->getKey(),
             'employment_type' => 'regular',
             'hire_date' => '2025-01-15',
             'status' => 'pending',
             'created_by' => $hr->getKey(),
+        ]);
+
+        DB::table('employees')->where('id', $employee->getKey())->update([
+            'department_name' => 'Engineering',
+            'position_name' => 'Software Engineer',
         ]);
 
         $this->actingAs($employeeUser)
@@ -79,16 +70,6 @@ class EmployeeDashboardTest extends TestCase
         $finance = $this->createUserWithRole('finance_approver', $companyId);
         $employeeUser = $this->createUserWithRole('employee', $companyId);
 
-        $department = Department::query()->create([
-            'company_id' => $companyId,
-            'name' => 'Operations',
-        ]);
-        $position = Position::query()->create([
-            'company_id' => $companyId,
-            'department_id' => $department->getKey(),
-            'name' => 'Payroll Specialist',
-        ]);
-
         $employee = Employee::query()->create([
             'company_id' => $companyId,
             'employee_no' => 'PT-2002',
@@ -97,8 +78,6 @@ class EmployeeDashboardTest extends TestCase
             'birthdate' => '1994-08-20',
             'contact' => '09179998888',
             'address' => 'Quezon City',
-            'department_id' => $department->getKey(),
-            'position_id' => $position->getKey(),
             'employment_type' => 'regular',
             'hire_date' => '2024-03-01',
             'status' => 'active',
@@ -108,55 +87,32 @@ class EmployeeDashboardTest extends TestCase
 
         $today = now('Asia/Manila')->toDateString();
 
-        $shiftId = DB::table('shifts')->insertGetId([
-            'public_id' => (string) Str::ulid(),
-            'company_id' => $companyId,
-            'name' => 'Day Shift',
-            'start_time' => '08:00:00',
-            'end_time' => '17:00:00',
-            'crosses_midnight' => false,
-            'grace_minutes' => 15,
-            'break_minutes' => 60,
-            'is_active' => true,
-            'created_at' => now(),
-            'updated_at' => now(),
+        DB::table('employees')->where('id', $employee->getKey())->update([
+            'department_name' => 'Operations',
+            'position_name' => 'Payroll Specialist',
+            'shift_id' => (string) Str::ulid(),
+            'shift_name' => 'Day Shift',
+            'shift_start_time' => '08:00:00',
+            'shift_end_time' => '17:00:00',
+            'shift_grace_minutes' => 15,
+            'shift_break_minutes' => 60,
+            'shift_crosses_midnight' => false,
+            'shift_is_active' => true,
+            'shift_effective_from' => $today,
         ]);
 
-        DB::table('employee_shifts')->insert([
+        DB::table('attendance')->insert([
             'public_id' => (string) Str::ulid(),
             'company_id' => $companyId,
             'employee_id' => $employee->getKey(),
-            'shift_id' => $shiftId,
-            'effective_from' => $today,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-
-        $sessionId = DB::table('attendance_sessions')->insertGetId([
-            'public_id' => (string) Str::ulid(),
-            'company_id' => $companyId,
-            'employee_id' => $employee->getKey(),
-            'shift_id' => $shiftId,
-            'status' => 'OPEN',
             'work_date' => $today,
+            'shift_name' => 'Day Shift',
+            'status' => 'OPEN',
+            'time_in_at' => $today.' 08:04:00',
+            'time_in_source' => 'scanner',
             'created_at' => now(),
             'updated_at' => now(),
         ]);
-
-        $timeInLogId = DB::table('attendance_logs')->insertGetId([
-            'public_id' => (string) Str::ulid(),
-            'company_id' => $companyId,
-            'session_id' => $sessionId,
-            'employee_id' => $employee->getKey(),
-            'type' => 'IN',
-            'server_time' => $today.' 08:04:00',
-            'source' => 'scanner',
-            'created_at' => now(),
-        ]);
-
-        DB::table('attendance_sessions')
-            ->where('id', $sessionId)
-            ->update(['time_in_log_id' => $timeInLogId]);
 
         DB::table('requests')->insert([
             'public_id' => (string) Str::ulid(),
@@ -168,30 +124,15 @@ class EmployeeDashboardTest extends TestCase
             'date_to' => $today,
             'hours' => 8.0,
             'status' => 'pending',
+            'leave_type_name' => 'Vacation Leave',
+            'leave_type_code' => 'VL',
+            'leave_type_is_active' => true,
+            'leave_balance_amount' => 10.0,
+            'leave_entry_type' => 'credit',
+            'leave_entry_reason' => 'Annual leave grant',
+            'leave_created_by' => $hr->getKey(),
             'created_at' => now(),
             'updated_at' => now(),
-        ]);
-
-        $leaveTypeId = DB::table('leave_types')->insertGetId([
-            'public_id' => (string) Str::ulid(),
-            'company_id' => $companyId,
-            'name' => 'Vacation Leave',
-            'code' => 'VL',
-            'is_active' => true,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-
-        DB::table('leave_ledger')->insert([
-            'public_id' => (string) Str::ulid(),
-            'company_id' => $companyId,
-            'employee_id' => $employee->getKey(),
-            'leave_type_id' => $leaveTypeId,
-            'entry_type' => 'credit',
-            'amount' => 10.0,
-            'reason' => 'Annual leave grant',
-            'created_by' => $hr->getKey(),
-            'created_at' => now(),
         ]);
 
         $this->actingAs($employeeUser)

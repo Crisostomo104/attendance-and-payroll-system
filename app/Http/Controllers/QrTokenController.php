@@ -15,13 +15,14 @@ class QrTokenController extends Controller
     public function show(Request $request, Employee $employee): View
     {
         $this->authorize('update', $employee);
-        $employee->load(['department', 'position']);
 
-        $activeToken = DB::table('qr_tokens')
-            ->where('employee_id', $employee->getKey())
-            ->where('status', 'active')
-            ->orderByDesc('issued_at')
-            ->first();
+        $activeToken = $employee->qr_status === 'active' && filled($employee->qr_token_hash)
+            ? (object) [
+                'token_hash' => $employee->qr_token_hash,
+                'issued_at' => $employee->qr_issued_at,
+                'status' => $employee->qr_status,
+            ]
+            : null;
 
         return view('employees.qr', [
             'employee' => $employee,
@@ -39,27 +40,14 @@ class QrTokenController extends Controller
         $tokenHash = hash('sha256', $plainToken);
 
         DB::transaction(function () use ($employee, $actor, $tokenHash, $auditLogWriter): void {
-            DB::table('qr_tokens')
-                ->where('employee_id', $employee->getKey())
-                ->where('status', 'active')
-                ->update([
-                    'status' => 'revoked',
-                    'revoked_at' => now('UTC'),
-                    'revoked_by' => $actor->getKey(),
-                    'reason' => 'Rotated by HR',
-                    'updated_at' => now('UTC'),
-                ]);
-
-            DB::table('qr_tokens')->insert([
-                'public_id' => (string) Str::ulid(),
-                'company_id' => $actor->company_id,
-                'employee_id' => $employee->getKey(),
-                'token_hash' => $tokenHash,
-                'status' => 'active',
-                'issued_at' => now('UTC'),
-                'created_at' => now('UTC'),
-                'updated_at' => now('UTC'),
-            ]);
+            $employee->forceFill([
+                'qr_token_hash' => $tokenHash,
+                'qr_status' => 'active',
+                'qr_issued_at' => now('UTC'),
+                'qr_revoked_at' => null,
+                'qr_revoked_by' => null,
+                'qr_reason' => null,
+            ])->save();
 
             $auditLogWriter->record(
                 $actor,

@@ -2,13 +2,12 @@
 
 namespace Tests\Feature;
 
-use App\Models\Department;
 use App\Models\Employee;
-use App\Models\Position;
 use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -60,10 +59,7 @@ class ProfileAndIdMakerTest extends TestCase
         $employeeUser = $this->createUserWithRole('employee', $companyId);
         $otherEmployee = $this->createUserWithRole('employee', $companyId);
 
-        $dept = Department::query()->create(['company_id' => $companyId, 'name' => 'OPERATIONS']);
-        $pos = Position::query()->create(['company_id' => $companyId, 'department_id' => $dept->getKey(), 'name' => 'SPECIALIST']);
-
-        Employee::query()->create([
+        $employee = Employee::query()->create([
             'company_id' => $companyId,
             'employee_no' => 'PT-4001',
             'user_id' => $employeeUser->getKey(),
@@ -71,13 +67,16 @@ class ProfileAndIdMakerTest extends TestCase
             'birthdate' => '1995-01-10',
             'contact' => '09178889999',
             'address' => 'Pasig',
-            'department_id' => $dept->getKey(),
-            'position_id' => $pos->getKey(),
             'employment_type' => 'regular',
             'hire_date' => '2025-01-01',
             'status' => 'active',
             'created_by' => $hr->getKey(),
             'activated_by' => $finance->getKey(),
+        ]);
+
+        DB::table('employees')->where('id', $employee->getKey())->update([
+            'department_name' => 'OPERATIONS',
+            'position_name' => 'SPECIALIST',
         ]);
 
         // Blocked before uploading photo
@@ -121,13 +120,16 @@ class ProfileAndIdMakerTest extends TestCase
             ->assertRedirect(route('id-maker.show', $employeeUser))
             ->assertSessionHas('issued_id_qr_token');
 
+        $issuedToken = session('issued_id_qr_token');
+
         $this->assertDatabaseHas('id_card_requests', [
             'user_id' => $employeeUser->getKey(),
             'status' => 'issued',
         ]);
-        $this->assertDatabaseHas('qr_tokens', [
-            'employee_id' => $employeeUser->employee->getKey(),
-            'status' => 'active',
+        $this->assertDatabaseHas('employees', [
+            'id' => $employee->getKey(),
+            'qr_token_hash' => hash('sha256', $issuedToken),
+            'qr_status' => 'active',
         ]);
     }
 
