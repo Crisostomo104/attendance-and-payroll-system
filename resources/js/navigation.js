@@ -209,3 +209,14 @@ if (notifyDropdown instanceof HTMLDetailsElement) {
         }
     });
 }
+
+document.querySelectorAll('.app-layout--floating .sidebar, .app-layout--floating .workspace, .employee-table-wrap').forEach((el) => {
+    let scrollTimer = null;
+    el.addEventListener('scroll', () => {
+        el.classList.add('is-scrolling');
+        if (scrollTimer) clearTimeout(scrollTimer);
+        scrollTimer = setTimeout(() => {
+            el.classList.remove('is-scrolling');
+        }, 900);
+    }, { passive: true });
+});
