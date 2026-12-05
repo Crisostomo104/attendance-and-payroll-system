@@ -141,7 +141,11 @@
                         reader.onload = (e) => {
                             previewImg.src = String(e.target?.result || '');
                             previewImg.hidden = false;
-                            if (previewEmpty) previewEmpty.hidden = true;
+                            previewImg.style.display = 'block';
+                            if (previewEmpty) {
+                                previewEmpty.hidden = true;
+                                previewEmpty.style.display = 'none';
+                            }
                         };
                         reader.readAsDataURL(file);
                     }
